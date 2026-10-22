@@ -1,6 +1,6 @@
 # Sobe o banco + a API com um comando só: docker compose up --build
 # Credenciais aqui são só de desenvolvimento local, não usadas em produção
-# (produção usa as variáveis reais configuradas na Railway).
+
 services:
   mysql:
     image: mysql:8.0
@@ -27,12 +27,12 @@ services:
       mysql:
         condition: service_healthy
     environment:
-      CHAVE_SQL_HOST: mysql:3306
-      CHAVE_SQL_DB: financialbank
-      CHAVE_SQL_USER: financialbank
-      CHAVE_SQL_PASSWORD: financialbank
-      ADMIN_EMAIL: admin@financialbank.com
-      ADMIN_PASSWORD: admin123
+      CHAVE_SQL_HOST: 
+      CHAVE_SQL_DB: 
+      CHAVE_SQL_USER: 
+      CHAVE_SQL_PASSWORD: 
+      ADMIN_EMAIL: 
+      ADMIN_PASSWORD: 
     ports:
       - "8080:8080"
 
