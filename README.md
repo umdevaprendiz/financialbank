@@ -7,7 +7,7 @@ API RESTful desenvolvida em **Java** com **Spring Boot** para criação e admini
   <img src="https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white" alt="Spring Boot"/>
   <img src="https://img.shields.io/badge/Spring_Security-6DB33F?style=for-the-badge&logo=spring-security&logoColor=white" alt="Spring Security"/>
   <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"/>
-  <img src="https://img.shields.io/badge/Railway-0B0D0E?style=for-the-badge&logo=railway&logoColor=white" alt="Railway"/>
+  
 </div>
 
 ---
@@ -34,7 +34,6 @@ O **FinancialBank** é uma API RESTful que simula as operações essenciais de u
 
 ### Deploy
 - Containerização com **Docker**
-- Deploy realizado na **Railway**
 - Documentação do processo de deploy
 
 ### Qualidade
@@ -64,7 +63,7 @@ Este projeto irá passar por uma nova rodada de melhorias para elevar o nível d
 | Segurança | Spring Security |
 | Persistência | Spring Data JPA |
 | Containerização | Docker |
-| Deploy | Railway |
+| Deploy | 
 | Testes de API | Postman |
 
 ---
