@@ -1,15 +1,21 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import "../styles/scene.css";
+import "../styles/auth.css";
 import { useAuth } from "../context/useAuth";
 import { ApiError } from "../api/client";
+import { Wordmark } from "../components/Logo";
+import { Notif } from "../components/Scene3D";
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { user, loading: authLoading, login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  if (!authLoading && user) return <Navigate to="/financas" replace />;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -26,29 +32,81 @@ export function LoginPage() {
   }
 
   return (
-    <div className="auth-shell">
-      <div className="auth-box">
-        <div className="brand-mark"><span className="dot" /> FinancialBank</div>
-        <h1>Entrar</h1>
-        <p className="subtitle">Acesse seu painel financeiro e sua rede.</p>
+    <div className="login-page">
+      <DeskScene />
 
-        <form onSubmit={handleSubmit} className="card">
+      <header className="login-header">
+        <Link to="/" aria-label="FinancialBank, início">
+          <Wordmark size={30} />
+        </Link>
+        <Link to="/" className="ld-pill">← Início</Link>
+      </header>
+
+      <main className="login-card">
+        <h1>Sua mesa de finanças está pronta.</h1>
+        <p className="subtitle">Entre para continuar de onde parou.</p>
+        <form onSubmit={handleSubmit}>
           <div className="field">
             <label htmlFor="email">E-mail</label>
-            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+            <input id="email" type="email" autoComplete="email" placeholder="voce@email.com" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
           </div>
           <div className="field">
             <label htmlFor="password">Senha</label>
-            <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <input id="password" type="password" autoComplete="current-password" placeholder="Sua senha" value={password} onChange={(e) => setPassword(e.target.value)} required />
           </div>
-          {error && <p className="error-text">{error}</p>}
-          <button type="submit" disabled={loading} style={{ width: "100%", marginTop: 4 }}>
+          {error && <p className="error-text" role="alert">{error}</p>}
+          <button type="submit" className="btn-block" disabled={loading}>
             {loading ? "Entrando..." : "Entrar"}
           </button>
         </form>
+        <p className="auth-foot">Não tem conta? <Link to="/registrar">Criar conta</Link></p>
+      </main>
+    </div>
+  );
+}
 
-        <p className="auth-footer">Não tem conta? <Link to="/registrar">Criar conta</Link></p>
+/** Mesa vista de cima: notebook com a tela de login, celular, café e um bilhete. Só decoração. */
+function DeskScene() {
+  return (
+    <div className="desk-stage" aria-hidden="true">
+      <div className="desk">
+        <div className="desk-grid" />
+
+        <div className="desk-laptop">
+          <div className="desk-laptop-bottom" />
+          <div className="desk-laptop-deck">
+            <div className="laptop-keys" />
+            <div className="laptop-pad" />
+          </div>
+          <div className="desk-laptop-lid">
+            <div className="desk-laptop-lid-back" />
+            <div className="laptop-bezel">
+              <div className="laptop-screen">
+                <div className="desk-screen-title">Entrar</div>
+                <div className="desk-screen-field" />
+                <div className="desk-screen-field" />
+                <div className="desk-screen-btn" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="desk-phone">
+          <div className="desk-phone-bottom" />
+          <div className="desk-phone-face">
+            <div className="desk-phone-screen">
+              <div className="desk-phone-notif"><b>R$ 48,90 no PIX</b><span>Restam R$ 1.352,10</span></div>
+              <div className="desk-phone-notif"><b>66% da renda</b><span>R$ 71 por dia</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div className="desk-mug"><span /></div>
+        <div className="desk-mug-handle" />
+        <div className="desk-note">Meta do mês: fechar no azul</div>
       </div>
+
+      <Notif className="desk-notif" title="R$ 48,90 no PIX" body="Restam R$ 1.352,10 este mês." />
     </div>
   );
 }
