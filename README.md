@@ -6,7 +6,7 @@
 
 **Seu dinheiro te avisa antes de acabar.**
 
-Controle financeiro pessoal com rede social, construído como um banco digital de estudo.<br/>
+Controle financeiro pessoal: cada pessoa tem o seu próprio painel, com seus gastos e sua renda.<br/>
 API em Java com Spring Boot e front-end em React com interface 3D.
 
 <br/>
@@ -36,7 +36,7 @@ API em Java com Spring Boot e front-end em React com interface 3D.
 
 O **FinancialBank** responde uma pergunta simples: *quanto ainda resta do meu dinheiro este mês?*
 
-Você informa sua renda média, lança cada gasto em poucos segundos e o painel mostra quanto já foi, quanto sobra e quanto dá pra gastar por dia até o fim do mês. Cada gasto pode ser marcado como "valeu a pena" ou não, para você descobrir o que repetiria e o que foi impulso. E dá pra compartilhar conquistas, como o primeiro mês fechando no azul, numa rede social integrada.
+Você informa sua renda média, lança cada gasto em poucos segundos e o painel mostra quanto já foi, quanto sobra e quanto dá pra gastar por dia até o fim do mês. Cada gasto pode ser marcado como "valeu a pena" ou não, para você descobrir o que repetiria e o que foi impulso. Tudo é privado: cada conta enxerga apenas os próprios dados.
 
 Por trás, o projeto é um laboratório de backend com problemas de banco de verdade: autenticação com sessão, controle de acesso por papéis, regras de negócio em camadas, validação, tratamento de erros e, em breve, eventos em tempo real.
 
@@ -72,10 +72,6 @@ Por trás, o projeto é um laboratório de backend com problemas de banco de ver
 - Comparação com o mês anterior
 - Gastos dos últimos 14 dias, gastos por forma de pagamento e total do que não valeu a pena
 
-### Rede social
-- Perfil com nome de exibição, bio e foto
-- Posts com foto e legenda, feed, curtidas e comentários
-
 ### Contas, transações e administração
 - Contas com número gerado automaticamente
 - Transações com filtros dinâmicos usando **JPA Specification**
@@ -85,8 +81,14 @@ Por trás, o projeto é um laboratório de backend com problemas de banco de ver
 - **Spring Security** com sessão guardada no banco (**Spring Session JDBC**)
 - Senhas com **BCrypt**
 - Controle de acesso por papéis: `ADMIN`, `MANAGER` e `USER`
-- Limite de 5 tentativas de login a cada 15 minutos
-- Cookie de sessão `HttpOnly` e `SameSite=Lax`
+- Dados isolados por usuário: toda rota usa quem está logado, nunca um id vindo do cliente
+- Proteção **CSRF** em toda requisição que altera algo
+- Id de sessão trocado no login e na troca de senha (contra fixação de sessão)
+- Trocar a senha, ser bloqueado ou excluído encerra as sessões abertas em outros aparelhos
+- Limite de tentativas: login por e-mail e por IP, cadastro por IP e troca de senha por conta
+- Senha com 8 a 72 caracteres, letra e número, recusando senhas comuns
+- Respostas da API só com DTOs: hash de senha e papel nunca saem do servidor
+- Cookie de sessão `HttpOnly` e `SameSite=Lax` (e `Secure` no perfil de produção)
 - Validação de entrada com **Bean Validation** e erros padronizados com `@RestControllerAdvice`
 
 ### Interface
@@ -100,7 +102,7 @@ Por trás, o projeto é um laboratório de backend com problemas de banco de ver
 | Camada | Tecnologias |
 |---|---|
 | **Backend** | Java 23, Spring Boot 3.4 (Web, Data JPA, Validation, Security, Session JDBC), Lombok |
-| **Banco de dados** | MySQL 8 |
+| **Banco de dados** | MySQL 8, migrations versionadas com **Flyway** |
 | **Frontend** | React 19, TypeScript, Vite, React Router |
 | **Interface 3D** | CSS 3D transforms (`perspective`, `preserve-3d`) |
 | **Infra** | Docker, Docker Compose, GitHub Actions (CI) |
@@ -119,6 +121,8 @@ flowchart LR
 
 O backend segue uma arquitetura em camadas: **controllers** recebem as requisições e validam os DTOs, **services** concentram as regras de negócio e **repositories** (Spring Data JPA) falam com o banco.
 
+O schema do banco é versionado com **Flyway**: cada mudança é um script SQL numerado em `src/main/resources/db/migration`, aplicado automaticamente na subida da API. O Hibernate só confere se as entidades batem com o banco (`ddl-auto=validate`) e a API não sobe se não baterem.
+
 <details>
 <summary><b>Estrutura de pastas</b></summary>
 
@@ -133,12 +137,14 @@ financialbank/
 │   ├── model/            # entidades JPA
 │   ├── repository/       # Spring Data JPA
 │   ├── service/          # regras de negócio
+│   ├── validation/       # regra de senha forte
 │   └── Specification/    # filtros dinâmicos de transações
+├── src/main/resources/db/migration/   # migrations do Flyway (V1, V2, ...)
 ├── frontend/             # React + TypeScript + Vite
 │   └── src/
 │       ├── api/          # cliente HTTP
 │       ├── components/   # layout, logo, cenas 3D
-│       ├── pages/        # início, entrar, criar conta, painel, feed, perfil
+│       ├── pages/        # início, entrar, criar conta, painel
 │       └── styles/
 ├── docs/screenshots/
 ├── compose.yml           # MySQL + API para desenvolvimento
@@ -168,6 +174,8 @@ A API lê estas variáveis de ambiente (modelo em [`.env.example`](.env.example)
 | `CHAVE_SQL_PASSWORD` | Senha do banco | |
 | `ADMIN_EMAIL` | E-mail do administrador criado na primeira execução | `admin@exemplo.com` |
 | `ADMIN_PASSWORD` | Senha desse administrador | |
+| `APP_CORS_ALLOWED_ORIGINS` | Origens do front liberadas no CORS, separadas por vírgula *(opcional em dev)* | `http://localhost:5173` |
+| `SPRING_PROFILES_ACTIVE` | Use `prod` no deploy | `prod` |
 
 **Com Docker:** preencha as variáveis do serviço `app` em [`compose.yml`](compose.yml). Para usar o MySQL do próprio compose, use `CHAVE_SQL_HOST=mysql:3306` e as credenciais definidas no serviço `mysql`. Depois:
 
@@ -181,7 +189,7 @@ docker compose up --build
 ./mvnw spring-boot:run
 ```
 
-A API sobe em `http://localhost:8080`.
+A API sobe em `http://localhost:8080`. Na primeira subida o Flyway cria as tabelas sozinho; num banco que já existia antes dele, só aplica o que falta.
 
 ### 2. Front-end
 
@@ -203,23 +211,22 @@ Acesse `http://localhost:5173`. Essa é a origem liberada no CORS da API.
 
 ## API
 
-Todas as rotas exigem sessão, exceto cadastro e login. As rotas `/admin/**` exigem o papel `ADMIN`.
+Todas as rotas exigem sessão, exceto cadastro, login e o token CSRF. As rotas `/admin/**` exigem o papel `ADMIN`.
+
+Toda requisição que altera algo (`POST`, `PUT`, `PATCH`, `DELETE`) precisa do header `X-CSRF-TOKEN`. O token vem de `GET /api/auth/csrf` e muda a cada login e logout.
 
 | Área | Método e rota | Descrição |
 |---|---|---|
-| **Conta** | `POST /auth/register` | Cria uma conta *(pública)* |
+| **Conta** | `GET /api/auth/csrf` | Token CSRF da sessão *(pública)* |
+| | `POST /auth/register` | Cria uma conta *(pública)* |
 | | `POST /api/auth/login` | Entra e cria a sessão *(pública)* |
 | | `POST /api/auth/logout` | Encerra a sessão |
 | | `GET /api/auth/me` | Dados de quem está logado |
+| | `PUT /api/account/password` | Troca a senha e encerra as sessões nos outros aparelhos |
 | **Finanças** | `GET` / `PUT /api/finance/income` | Lê ou atualiza a renda média |
 | | `POST` / `GET /api/finance/expenses` | Lança um gasto ou lista o histórico |
 | | `GET /api/finance/expenses/not-worth-it` | Gastos marcados como "não valeu a pena" |
 | | `GET /api/finance/summary` | Resumo do mês: gasto, sobra, % da renda, comparação e formas de pagamento |
-| **Social** | `GET` / `PUT /api/social/profile/me` | Lê ou edita o próprio perfil |
-| | `GET /api/social/profile/{handle}` | Perfil de outra pessoa |
-| | `POST /api/social/posts` · `GET /api/social/posts/feed` | Publica um post ou lê o feed |
-| | `POST /api/social/posts/{id}/like` | Curte ou descurte |
-| | `POST` / `GET /api/social/posts/{id}/comments` | Comenta ou lista comentários |
 | **Contas** | `GET /api/dashboard/balances` · `GET /api/dashboard/transactions` | Saldos e transações recentes |
 | **Admin** | `GET /admin/users` · `PUT` / `DELETE /admin/users/{id}` | Gerencia usuários |
 | | `PATCH /admin/user/{id}/bloquear` · `/desbloquear` | Bloqueia ou desbloqueia |
@@ -231,6 +238,7 @@ Todas as rotas exigem sessão, exceto cadastro e login. As rotas `/admin/**` exi
 ```http
 POST /api/finance/expenses
 Content-Type: application/json
+X-CSRF-TOKEN: <token de GET /api/auth/csrf>
 
 {
   "amount": 48.90,
@@ -251,15 +259,18 @@ Content-Type: application/json
 
 Checklist para quando o projeto for publicado:
 
-- [ ] Adicionar a URL pública do front-end ao CORS em `SecurityConfig`
-- [ ] Ativar `server.servlet.session.cookie.secure=true` (exige HTTPS)
+- [ ] Rodar a API com `SPRING_PROFILES_ACTIVE=prod` (cookie `Secure`, sem SQL no log, IP real atrás de proxy)
+- [ ] Definir `APP_CORS_ALLOWED_ORIGINS` com a URL pública do front-end (no perfil `prod` a API não sobe sem ela)
+- [ ] Servir front e API no mesmo site (ex.: `app.dominio.com` e `api.dominio.com`), por causa do cookie `SameSite=Lax`
 - [ ] Configurar a hospedagem do front-end para redirecionar todas as rotas para o `index.html`
 - [ ] Definir `VITE_API_BASE_URL` com a URL pública da API no build do front-end
 
 ## Roadmap
 
 - [x] Painel financeiro com renda, gastos e "valeu a pena?"
-- [x] Rede social com posts, curtidas e comentários
+- [x] Removida a rede social: o app agora é um painel pessoal e privado
+- [x] Dados isolados por usuário: cada pessoa só acessa os próprios gastos e a própria renda
+- [x] Segurança reforçada: CSRF, troca de sessão no login, limites de tentativa e senha forte
 - [x] Validação com Bean Validation e tratamento global de erros
 - [x] Novo front-end com tela inicial pública e interface 3D
 - [ ] Alertas de gasto em tempo real com **Apache Kafka**
