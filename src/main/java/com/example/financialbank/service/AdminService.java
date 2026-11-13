@@ -1,92 +1,97 @@
 package com.example.financialbank.service;
 
+import com.example.financialbank.dto.UserUpdateDTO;
+import com.example.financialbank.exception.BusinessException;
 import com.example.financialbank.model.User;
 import com.example.financialbank.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import com.example.financialbank.dto.UserUpdateDTO;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class AdminService {
 
-    @Autowired
-    private UserRepository repository;
+    private final UserRepository repository;
+    private final PasswordEncoder encoder;
+    private final SessionRevoker sessionRevoker;
 
-    @Autowired
-    private PasswordEncoder encoder;
+    public AdminService(UserRepository repository, PasswordEncoder encoder, SessionRevoker sessionRevoker) {
+        this.repository = repository;
+        this.encoder = encoder;
+        this.sessionRevoker = sessionRevoker;
+    }
 
-
-    //Listar os usuários
     public List<User> listarUsuarios() {
         return repository.findAll();
     }
 
-    //BUSCA USUÁRIO PELO ID
     public User buscarPorId(Long id) {
         return repository.findById(id)
-                .orElseThrow(() ->
-                        new EntityNotFoundException("Usuário não encontrado"));
+                .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado"));
     }
 
-    //editarUser
+    @Transactional
     public User editarUsuario(Long id, UserUpdateDTO dto) {
         User user = buscarPorId(id);
+        // As sessões ficam indexadas pelo e-mail: guarda o antigo antes de qualquer troca.
+        String emailAnterior = user.getEmail();
+        boolean derrubarSessoes = false;
 
-        if (dto.getNome() != null && !dto.getNome().isBlank()) {
-            user.setNome(dto.getNome());
+        if (dto.nome() != null && !dto.nome().isBlank()) {
+            user.setNome(dto.nome().trim());
         }
 
-        if (dto.getEmail() != null && !dto.getEmail().isBlank()) {
-
-            boolean emailExiste = repository.existsByEmail(dto.getEmail());
-
-            if (emailExiste && !user.getEmail().equals(dto.getEmail())) {
-                throw new IllegalArgumentException("Email já está em uso");
+        if (dto.email() != null && !dto.email().isBlank()) {
+            String novoEmail = UserService.normalizeEmail(dto.email());
+            if (!novoEmail.equals(emailAnterior)) {
+                if (repository.existsByEmail(novoEmail)) {
+                    throw new BusinessException("Email já está em uso");
+                }
+                user.setEmail(novoEmail);
+                derrubarSessoes = true;
             }
-
-            user.setEmail(dto.getEmail());
         }
 
-        //resolver problema da injeção do encoder...
-        if (dto.getSenha() != null && !dto.getSenha().isBlank()) {
-            user.setSenha(encoder.encode(dto.getSenha()));
+        if (dto.senha() != null && !dto.senha().isBlank()) {
+            user.setSenha(encoder.encode(dto.senha()));
+            derrubarSessoes = true;
         }
 
         user.setAtualizadoEm(LocalDateTime.now());
+        User salvo = repository.save(user);
 
-        return repository.save(user);
+        if (derrubarSessoes) {
+            sessionRevoker.revokeAll(emailAnterior);
+        }
+        return salvo;
     }
 
-    //bloquear um usuário.
+    @Transactional
     public User bloquearUsuario(Long id) {
         User user = buscarPorId(id);
-
         user.setAtivo(false);
-
-        return repository.save(user);
+        User salvo = repository.save(user);
+        // Bloquear sem derrubar a sessão deixava a pessoa usando o app até a sessão expirar.
+        sessionRevoker.revokeAll(user.getEmail());
+        return salvo;
     }
 
-    //desbloquear um usuário.
+    @Transactional
     public User desbloquearUsuario(Long id) {
         User user = buscarPorId(id);
-
         user.setAtivo(true);
-
         return repository.save(user);
     }
 
+    @Transactional
     public void deletarUsuario(Long id) {
         User user = buscarPorId(id);
-
         repository.delete(user);
+        sessionRevoker.revokeAll(user.getEmail());
     }
-
 }
-
-
-
-

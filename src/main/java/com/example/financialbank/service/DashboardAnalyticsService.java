@@ -5,7 +5,6 @@ import com.example.financialbank.dto.TransactionSummaryView;
 import com.example.financialbank.model.Transaction;
 import com.example.financialbank.model.User;
 import com.example.financialbank.repository.TransactionRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,9 +17,11 @@ import java.util.stream.Stream;
 @Transactional(readOnly = true)
 public class DashboardAnalyticsService {
 
-    @Autowired
-    private TransactionRepository transactionRepository;
+    private final TransactionRepository transactionRepository;
 
+    public DashboardAnalyticsService(TransactionRepository transactionRepository) {
+        this.transactionRepository = transactionRepository;
+    }
 
     public List<AccountBalanceView> getAccountBalances(User user) {
         return user.getContas().stream()

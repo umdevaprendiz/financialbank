@@ -4,7 +4,6 @@ import com.example.financialbank.dto.UpdateIncomeDTO;
 import com.example.financialbank.model.IncomeSetting;
 import com.example.financialbank.model.User;
 import com.example.financialbank.repository.IncomeSettingRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,8 +13,11 @@ import java.math.BigDecimal;
 @Transactional(readOnly = true)
 public class IncomeService {
 
-    @Autowired
-    private IncomeSettingRepository incomeSettingRepository;
+    private final IncomeSettingRepository incomeSettingRepository;
+
+    public IncomeService(IncomeSettingRepository incomeSettingRepository) {
+        this.incomeSettingRepository = incomeSettingRepository;
+    }
 
     public BigDecimal getIncome(User user) {
         return incomeSettingRepository.findByUser(user)

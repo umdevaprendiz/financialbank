@@ -7,7 +7,6 @@ import com.example.financialbank.dto.SpendingByMethodView;
 import com.example.financialbank.model.ExpenseEntry;
 import com.example.financialbank.model.User;
 import com.example.financialbank.repository.ExpenseEntryRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,11 +22,13 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class ExpenseService {
 
-    @Autowired
-    private ExpenseEntryRepository expenseRepository;
-    @Autowired
-    private IncomeService incomeService;
+    private final ExpenseEntryRepository expenseRepository;
+    private final IncomeService incomeService;
 
+    public ExpenseService(ExpenseEntryRepository expenseRepository, IncomeService incomeService) {
+        this.expenseRepository = expenseRepository;
+        this.incomeService = incomeService;
+    }
 
     @Transactional
     public ExpenseView addExpense(User user, CreateExpenseDTO dto) {

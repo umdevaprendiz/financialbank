@@ -2,7 +2,6 @@ package com.example.financialbank.service;
 import com.example.financialbank.enums.AccountStatus;
 import com.example.financialbank.model.Account;
 import com.example.financialbank.repository.AccountRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Random;
@@ -10,8 +9,11 @@ import java.util.Random;
 @Service
 public class AccountService {
 
-    @Autowired
-    private AccountRepository repository;
+    private final AccountRepository repository;
+
+    public AccountService(AccountRepository repository) {
+        this.repository = repository;
+    }
 
     public Long countActive(){
         return repository.countByStatus(AccountStatus.ATIVA);
