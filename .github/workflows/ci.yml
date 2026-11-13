@@ -41,8 +41,6 @@ jobs:
           CHAVE_SQL_DB: financialbank
           CHAVE_SQL_USER: financialbank
           CHAVE_SQL_PASSWORD: financialbank
-          ADMIN_EMAIL: admin@financialbank.com
-          ADMIN_PASSWORD: admin123
         run: ./mvnw -B verify
 
   frontend:

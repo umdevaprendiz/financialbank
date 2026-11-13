@@ -172,8 +172,6 @@ A API lê estas variáveis de ambiente (modelo em [`.env.example`](.env.example)
 | `CHAVE_SQL_DB` | Nome do banco | `financialbank` |
 | `CHAVE_SQL_USER` | Usuário do banco | `financialbank` |
 | `CHAVE_SQL_PASSWORD` | Senha do banco | |
-| `ADMIN_EMAIL` | E-mail do administrador criado na primeira execução | `admin@exemplo.com` |
-| `ADMIN_PASSWORD` | Senha desse administrador | |
 | `APP_CORS_ALLOWED_ORIGINS` | Origens do front liberadas no CORS, separadas por vírgula *(opcional em dev)* | `http://localhost:5173` |
 | `SPRING_PROFILES_ACTIVE` | Use `prod` no deploy | `prod` |
 
