@@ -97,12 +97,12 @@ jobs:
               .env.example > .env
 
       # O arquivo de produção (Coolify) também precisa ser um compose válido.
-      - name: Validate compose.coolify.yml
+      - name: Validate compose.prod.yml
         env:
           CHAVE_SQL_PASSWORD: ci-app-pass
           CHAVE_SQL_ROOT_PASSWORD: ci-root-pass
           APP_CORS_ALLOWED_ORIGINS: https://financas.example.com
-        run: docker compose -f compose.coolify.yml config --quiet
+        run: docker compose -f compose.prod.yml config --quiet
 
       - name: Build and start
         run: docker compose up -d --build --wait --wait-timeout 300

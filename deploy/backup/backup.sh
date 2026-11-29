@@ -1,5 +1,5 @@
 #!/bin/bash
-# Backup do MySQL (serviço financialbank-backup do compose.coolify.yml).
+# Backup do MySQL (serviço financialbank-backup do compose.prod.yml).
 #  - Todo dia, na hora BACKUP_HOUR (horário do servidor), grava /backups/financialbank-AAAA-MM-DD_HHMM.sql.gz
 #  - Apaga os backups com mais de BACKUP_KEEP_DAYS dias.
 #  - "backup.sh agora" faz um backup na hora e sai (para usar antes de uma atualização).

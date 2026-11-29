@@ -1,4 +1,4 @@
-# Produção no Coolify (Build Pack "Docker Compose", Docker Compose Location: /compose.coolify.yml).
+# Produção no Coolify (Build Pack "Docker Compose", Docker Compose Location: /compose.prod.yml).
 # Para rodar na sua máquina, use o compose.yml.
 #
 # Diferenças em relação ao compose.yml:

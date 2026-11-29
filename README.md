@@ -201,7 +201,7 @@ financialbank/
 ├── docs/screenshots/
 ├── deploy/backup/       # imagem do backup diário do banco (produção)
 ├── compose.yml           # MySQL + Kafka + API + site, tudo com um comando (local)
-├── compose.coolify.yml   # o mesmo app para produção no Coolify (sem portas, com backup)
+├── compose.prod.yml      # o mesmo app para produção (sem portas, com backup), usado no Coolify
 ├── .env.example          # modelo das variáveis (copie para .env)
 └── Dockerfile            # imagem da API
 ```
@@ -328,7 +328,7 @@ X-CSRF-TOKEN: <token de GET /api/auth/csrf>
 
 ## Deploy
 
-O deploy é no **Coolify**, num servidor próprio (VPS): ele builda as imagens direto do repositório, sobe o `compose.coolify.yml` e cuida do HTTPS. A cada push, o CI builda as imagens, sobe o compose inteiro (com Kafka) e usa o app pelo nginx: cadastro, login, gasto, resumo, a projeção que chega pelo Kafka, os headers de segurança e o registro de senha errada.
+O deploy é no **Coolify**, num servidor próprio (VPS): ele builda as imagens direto do repositório, sobe o `compose.prod.yml` e cuida do HTTPS. A cada push, o CI builda as imagens, sobe o compose inteiro (com Kafka) e usa o app pelo nginx: cadastro, login, gasto, resumo, a projeção que chega pelo Kafka, os headers de segurança e o registro de senha errada.
 
 ### Primeira vez
 
@@ -337,7 +337,7 @@ O deploy é no **Coolify**, num servidor próprio (VPS): ele builda as imagens d
    - SSH só com chave (desligue o login por senha) e atualizações automáticas de segurança (`unattended-upgrades`)
    - Firewall liberando só 22, 80 e 443, mais as portas do painel do Coolify enquanto ele não tem domínio (8000, 6001 e 6002)
    - Dê um domínio com HTTPS ao painel, ligue a verificação em duas etapas e depois feche 8000, 6001 e 6002, como explica a página de firewall da documentação do Coolify
-3. **Recurso:** *New Resource* → *Public Repository* (ou *GitHub App*, se o repositório for privado) → branch `main` → Build Pack **Docker Compose** → *Docker Compose Location* `/compose.coolify.yml`.
+3. **Recurso:** *New Resource* → *Public Repository* (ou *GitHub App*, se o repositório for privado) → branch `main` → Build Pack **Docker Compose** → *Docker Compose Location* `/compose.prod.yml`.
 4. **Variáveis** (aba *Environment Variables*):
 
    | Variável | Valor |
