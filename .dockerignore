@@ -1,0 +1,19 @@
+# Contexto do build da API: só pom.xml e src/ são usados.
+# O resto fica de fora para o build ser rápido e nada sensível (.env) entrar na imagem.
+.git
+.github
+.idea
+.vscode
+.mvn
+mvnw
+mvnw.cmd
+target
+frontend
+docs
+*.md
+*.pdf
+.env
+.env.*
+compose*.yml
+deploy
+Dockerfile

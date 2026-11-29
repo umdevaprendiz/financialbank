@@ -1,13 +1,18 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { Avatar } from "./Avatar";
-import { FeedIcon, LogoutIcon, UserIcon, WalletIcon } from "./Icons";
+import { ChartIcon, LogoutIcon, RepeatIcon, TagIcon, UserIcon, WalletIcon } from "./Icons";
 import { LogoTile, Wordmark } from "./Logo";
+import { NotificationBell } from "./NotificationBell";
+import { Toasts } from "./Toasts";
+import { NotificationsProvider } from "../context/NotificationsProvider";
 
 const NAV = [
   { to: "/financas", label: "Financeiro", Icon: WalletIcon },
-  { to: "/feed", label: "Feed", Icon: FeedIcon },
-  { to: "/perfil", label: "Perfil", Icon: UserIcon },
+  { to: "/gastos", label: "Gastos", Icon: ChartIcon },
+  { to: "/categorias", label: "Orçamentos", Icon: TagIcon },
+  { to: "/recorrentes", label: "Recorrentes", Icon: RepeatIcon },
+  { to: "/conta", label: "Conta", Icon: UserIcon },
 ];
 
 export function Layout() {
@@ -23,6 +28,7 @@ export function Layout() {
   const tabClass = ({ isActive }: { isActive: boolean }) => (isActive ? "active" : "");
 
   return (
+    <NotificationsProvider>
     <div className="app-shell">
       <aside className="rail">
         <Link to="/" className="rail-logo" aria-label="FinancialBank, início">
@@ -37,9 +43,10 @@ export function Layout() {
           ))}
         </nav>
         <div className="rail-bottom">
-          <span title={user?.nome ?? user?.email}>
+          <NotificationBell placement="rail" />
+          <Link to="/conta" className="rail-avatar" title={user?.nome ?? user?.email} aria-label="Sua conta">
             <Avatar name={user?.nome ?? user?.email} size={40} />
-          </span>
+          </Link>
           <button type="button" className="rail-btn" onClick={handleLogout} aria-label="Sair">
             <LogoutIcon size={22} />
             <span className="rail-tip" aria-hidden="true">Sair</span>
@@ -51,9 +58,12 @@ export function Layout() {
         <Link to="/" aria-label="FinancialBank, início">
           <Wordmark size={26} />
         </Link>
-        <button type="button" className="icon-btn" onClick={handleLogout} aria-label="Sair">
-          <LogoutIcon size={20} />
-        </button>
+        <div className="mobile-actions">
+          <NotificationBell placement="top" />
+          <button type="button" className="icon-btn" onClick={handleLogout} aria-label="Sair">
+            <LogoutIcon size={20} />
+          </button>
+        </div>
       </header>
 
       <main className="app-main">
@@ -68,6 +78,9 @@ export function Layout() {
           </NavLink>
         ))}
       </nav>
+
+      <Toasts />
     </div>
+    </NotificationsProvider>
   );
 }

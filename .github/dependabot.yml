@@ -1,0 +1,34 @@
+# Dependabot: abre pull requests quando sai versão nova de uma dependência, inclusive as
+# que corrigem falhas de segurança. Uma vez por semana, com as atualizações pequenas
+# (minor e patch) agrupadas num PR só por ecossistema, para não virar uma enxurrada.
+#
+# Os alertas de vulnerabilidade em si ficam em Settings > Code security > Dependabot alerts
+# (e "Dependabot security updates" abre o PR da correção sozinho).
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      maven-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      npm-menores:
+        update-types: [minor, patch]
+
+  # Imagens base dos Dockerfiles (JRE, Maven, Node, nginx).
+  - package-ecosystem: docker
+    directories: [/, /frontend]
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

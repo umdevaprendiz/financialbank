@@ -9,6 +9,7 @@ import { LogoMark, LogoTile, Wordmark } from "../components/Logo";
 import { Notif, PhoneBody } from "../components/Scene3D";
 import { firstName } from "../lib/format";
 import { useTilt } from "../lib/useTilt";
+import { passwordProblem } from "../lib/password";
 
 const PREVIEW_BARS = [30, 70, 45, 90, 25];
 
@@ -21,6 +22,7 @@ export function RegisterPage() {
   const [dataNascimento, setDataNascimento] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
+  const [aceitouTermos, setAceitouTermos] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -28,10 +30,19 @@ export function RegisterPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const problem = passwordProblem(senha);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    if (!aceitouTermos) {
+      setError("Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.");
+      return;
+    }
     setError(null);
     setLoading(true);
     try {
-      await register(nome, dataNascimento, email, senha);
+      await register(nome, dataNascimento, email, senha, aceitouTermos);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Erro ao criar conta.");
       setLoading(false);
@@ -127,8 +138,15 @@ export function RegisterPage() {
                 </div>
                 <div className="field">
                   <label htmlFor="senha">Senha</label>
-                  <input id="senha" type="password" autoComplete="new-password" minLength={8} placeholder="Mínimo de 8 caracteres" value={senha} onChange={(e) => setSenha(e.target.value)} required />
+                  <input id="senha" type="password" autoComplete="new-password" minLength={8} placeholder="8+ caracteres, letra e número" value={senha} onChange={(e) => setSenha(e.target.value)} required />
                 </div>
+                <label className="consent">
+                  <input type="checkbox" checked={aceitouTermos} onChange={(e) => setAceitouTermos(e.target.checked)} required />
+                  <span>
+                    Li e aceito os <Link to="/termos" target="_blank">Termos de Uso</Link> e a{" "}
+                    <Link to="/privacidade" target="_blank">Política de Privacidade</Link>.
+                  </span>
+                </label>
                 {error && <p className="error-text" role="alert">{error}</p>}
                 <button type="submit" className="btn-block" disabled={loading}>
                   {loading ? "Criando..." : "Criar conta"}

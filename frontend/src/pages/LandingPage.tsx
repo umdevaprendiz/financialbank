@@ -28,12 +28,12 @@ const FAQ = [
   { q: "Preciso conectar minha conta do banco?", a: "Não. Você mesmo lança seus gastos, em poucos segundos. Nenhum dado bancário é pedido." },
   {
     q: "Quem consegue ver os meus gastos?",
-    a: "Só você. Seus lançamentos ficam ligados à sua conta e sua senha é guardada criptografada. Na rede, aparece apenas o que você decidir publicar.",
+    a: "Só você. Seus lançamentos ficam ligados à sua conta, e ninguém mais enxerga o seu painel. Sua senha é guardada criptografada.",
   },
   { q: "Funciona no celular?", a: "Sim. É só abrir o FinancialBank pelo navegador do celular ou do computador." },
   {
-    q: "Como vão funcionar os avisos?",
-    a: "Estão chegando. Em breve, sempre que você lançar um gasto, o FinancialBank vai recalcular quanto resta no mês e te avisar, com um alerta quando o orçamento passar de 80% da renda.",
+    q: "Como funcionam os avisos?",
+    a: "Sempre que você lança um gasto, o FinancialBank recalcula quanto resta no mês. Quando os gastos passam de 80% da renda, ou de um orçamento que você definiu para uma categoria, chega um aviso na hora, no sino do app.",
   },
 ];
 
@@ -87,7 +87,7 @@ export function LandingPage() {
             <ul className="ld-checks">
               <li><b>✓</b>Sem conectar seu banco</li>
               <li><b>✓</b>No celular e no computador</li>
-              <li><b>✓</b>Aviso a cada gasto <span className="ld-soon">em breve</span></li>
+              <li><b>✓</b>Aviso quando o mês apertar</li>
             </ul>
           </div>
 
@@ -167,8 +167,8 @@ export function LandingPage() {
                 </div>
               </div>
               <div>
-                <h3>Um aviso a cada gasto <span className="ld-soon">em breve</span></h3>
-                <p>Lançou uma compra? Você vai receber na hora quanto ainda pode gastar, e um alerta quando o mês começar a apertar.</p>
+                <h3>Um aviso quando o mês apertar</h3>
+                <p>Lançou uma compra? O app recalcula na hora quanto ainda pode gastar e avisa quando você chega a 80% da renda ou do orçamento de uma categoria.</p>
               </div>
             </article>
 
@@ -221,16 +221,11 @@ export function LandingPage() {
 
             <article className="ld-feature">
               <div className="ld-visual" aria-hidden="true">
-                <div className="ld-avatars">
-                  <span>AS</span>
-                  <span style={{ background: "var(--accent-soft)", color: "var(--accent)" }}>JP</span>
-                  <span style={{ background: "#1E2A33", color: "var(--m-pix)" }}>RL</span>
-                </div>
-                <span className="pill negative" style={{ fontSize: 14, padding: "8px 14px" }}>♥ 12</span>
+                <span className="pill positive" style={{ fontSize: 14, padding: "8px 14px" }}>Só você vê</span>
               </div>
               <div>
-                <h3>Compartilhe conquistas</h3>
-                <p>Fechou o mês no azul? Publique, curta e comente com quem também está organizando a vida financeira.</p>
+                <h3>Um painel só seu</h3>
+                <p>Cada pessoa tem o seu. Seus gastos e sua renda ficam ligados à sua conta e não aparecem para mais ninguém.</p>
               </div>
             </article>
           </div>
@@ -253,7 +248,7 @@ export function LandingPage() {
             <div className="ld-step accent">
               <div className="ld-step-n">03</div>
               <h3>Acompanhe quanto resta</h3>
-              <p>Veja quanto ainda sobra no mês. Em breve, você também vai receber avisos antes de o dinheiro acabar.</p>
+              <p>Veja quanto ainda sobra no mês e receba um aviso antes de o dinheiro acabar.</p>
             </div>
           </div>
         </section>
@@ -288,9 +283,11 @@ export function LandingPage() {
         <span>
           <LogoMark size={22} tone="muted" />© {new Date().getFullYear()} FinancialBank · Feito por Sérgio Guilherme
         </span>
-        <nav aria-label="Conta">
+        <nav aria-label="Conta e documentos">
           <Link to="/login">Entrar</Link>
           <Link to="/registrar">Criar conta</Link>
+          <Link to="/privacidade">Privacidade</Link>
+          <Link to="/termos">Termos</Link>
         </nav>
       </footer>
     </div>

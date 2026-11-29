@@ -1,38 +1,153 @@
-# Sobe o banco + a API com um comando só: docker compose up --build
-# Credenciais aqui são só de desenvolvimento local, não usadas em produção
+# Sobe o app inteiro com um comando: docker compose up -d --build
+#   site + API:  http://localhost:8081 (porta em FRONT_PORT)
+#   MySQL:       localhost:3307, só nesta máquina (para rodar a API pela IDE, se quiser)
+#   Kafka:       localhost:9094, só nesta máquina (API pela IDE com APP_EVENTS_TRANSPORT=kafka)
+#
+# Ferramentas de desenvolvimento (só sobem com --profile ferramentas):
+#   docker compose --profile ferramentas up -d
+#   Kafka UI:    http://localhost:8090 (tópicos, mensagens, consumer groups, dead letter)
+#
+# Todas as configurações e senhas vêm do arquivo .env (modelo em .env.example).
+# Se faltar uma variável obrigatória, o compose para e diz qual é.
+
+# Log de cada container com teto de tamanho (5 arquivos de 10 MB; o mais antigo é apagado).
+# Sem isso o Docker guarda tudo para sempre e pode encher o disco do servidor.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
 
 services:
   mysql:
-    image: mysql:8.0
+    image: mysql:8.4
     restart: unless-stopped
+    logging: *logging
+    # Nenhum processo do container ganha privilégio novo depois de subir (setuid, sudo).
+    security_opt: ["no-new-privileges:true"]
     environment:
-      MYSQL_ROOT_PASSWORD: rootpass
-      MYSQL_DATABASE: financialbank
-      MYSQL_USER: financialbank
-      MYSQL_PASSWORD: financialbank
+      MYSQL_ROOT_PASSWORD: ${CHAVE_SQL_ROOT_PASSWORD:?preencha CHAVE_SQL_ROOT_PASSWORD no .env}
+      MYSQL_DATABASE: ${CHAVE_SQL_DB:?preencha CHAVE_SQL_DB no .env}
+      MYSQL_USER: ${CHAVE_SQL_USER:?preencha CHAVE_SQL_USER no .env}
+      MYSQL_PASSWORD: ${CHAVE_SQL_PASSWORD:?preencha CHAVE_SQL_PASSWORD no .env}
     ports:
-      - "3307:3306" # 3306 já está ocupado pelo MySQL de outro projeto (appstudying) nessa máquina
+      # 127.0.0.1: o banco não fica aberto para a rede, só para esta máquina.
+      # 3306 já está ocupado pelo MySQL de outro projeto nessa máquina.
+      - "127.0.0.1:3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpass"]
+      # Por TCP (127.0.0.1): durante a inicialização o MySQL sobe um servidor temporário
+      # só por socket; assim o healthcheck espera o servidor de verdade.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+      start_period: 20s
+
+  # Kafka em modo KRaft (sem ZooKeeper), um nó só. Transporta os eventos de gastos
+  # (pacote "events" da API). Dentro do compose: kafka:9092.
+  kafka:
+    image: apache/kafka:3.9.1
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      CLUSTER_ID: fInAnCiAlBaNk-eVeNtS1
+      KAFKA_LISTENERS: PLAINTEXT://:9092,HOST://:9094,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,HOST://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Os tópicos são criados pela API (com as partições certas), não no primeiro envio.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      # Mensagens ficam 7 dias no tópico. A API guarda a marca de "já processado" por 30
+      # (app.events.retention.processed-days): precisa ser maior que isto.
+      KAFKA_LOG_RETENTION_HOURS: 168
+    ports:
+      - "127.0.0.1:9094:9094"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  kafka-ui:
+    image: kafbat/kafka-ui:v1.5.0
+    profiles: ["ferramentas"]
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_CLUSTERS_0_NAME: financialbank
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    ports:
+      # Sem login: só nesta máquina.
+      - "127.0.0.1:8090:8080"
 
   app:
     build: .
     restart: unless-stopped
+    logging: *logging
+    # Se alguém explorar uma falha na API: sem privilégios do kernel (cap_drop), sem como
+    # virar root e sem poder alterar os arquivos do container (só /tmp, em memória).
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
     depends_on:
       mysql:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
     environment:
-      CHAVE_SQL_HOST: 
-      CHAVE_SQL_DB: 
-      CHAVE_SQL_USER: 
-      CHAVE_SQL_PASSWORD: 
+      SPRING_PROFILES_ACTIVE: prod
+      APP_EVENTS_TRANSPORT: kafka
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      CHAVE_SQL_HOST: mysql:3306
+      CHAVE_SQL_DB: ${CHAVE_SQL_DB}
+      CHAVE_SQL_USER: ${CHAVE_SQL_USER}
+      CHAVE_SQL_PASSWORD: ${CHAVE_SQL_PASSWORD}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:?preencha APP_CORS_ALLOWED_ORIGINS no .env}
+      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-true}
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-America/Sao_Paulo}
+    # Sem "ports": a API não fica exposta. Quem fala com ela é o nginx do serviço web.
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
+      # Onde a imagem do nginx grava a configuração gerada a partir do template na subida.
+      # Dono = usuário nginx da imagem (101): sem isso o tmpfs nasce do root e o nginx não grava.
+      - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      API_UPSTREAM: http://app:8080
     ports:
-      - "8080:8080"
+      - "${FRONT_PORT:-8081}:8080"
 
 volumes:
   mysql_data:
+  kafka_data:

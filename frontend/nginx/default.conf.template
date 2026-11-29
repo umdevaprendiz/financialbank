@@ -1,0 +1,99 @@
+# Site (React) + proxy da API na mesma origem: o navegador só fala com este nginx.
+# Sem CORS para configurar e o cookie de sessão (SameSite=Lax) funciona sem ajuste.
+#
+# Este arquivo é um template: na subida do container, ${API_UPSTREAM} e
+# ${NGINX_LOCAL_RESOLVERS} são trocados pelos valores do ambiente (envsubst da imagem do nginx).
+# Variáveis do próprio nginx ($host, $uri...) não são tocadas.
+
+# Atrás de um load balancer com HTTPS, repassa o X-Forwarded-Proto que ele mandou;
+# sem ninguém na frente, usa o esquema da própria conexão.
+map $http_x_forwarded_proto $forwarded_proto {
+    default $http_x_forwarded_proto;
+    ""      $scheme;
+}
+
+# HSTS só quando o acesso chegou por HTTPS: a partir daí o navegador recusa abrir o site
+# por HTTP durante 1 ano (protege contra quem tenta rebaixar a conexão numa rede pública).
+# Valor vazio = o nginx não manda o header (acesso por http, como no compose local).
+map $forwarded_proto $hsts {
+    https   "max-age=31536000";
+    default "";
+}
+
+server {
+    listen 8080;
+    server_name _;
+    server_tokens off;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # A API só recebe JSON pequeno.
+    client_max_body_size 1m;
+
+    gzip on;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+    add_header Strict-Transport-Security $hsts always;
+    # A página não divide janela com sites abertos por ela (window.opener), e os arquivos
+    # daqui não podem ser embutidos por outros sites.
+    add_header Cross-Origin-Opener-Policy "same-origin" always;
+    add_header Cross-Origin-Resource-Policy "same-origin" always;
+    # Nada vem de fora: scripts, estilos, fontes e chamadas à API são todos da mesma origem.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+
+    # Resolve o nome da API a cada 10 s (DNS do Docker): se o container da API for recriado
+    # com outro IP, o nginx acompanha sem precisar reiniciar.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+    set $api_upstream ${API_UPSTREAM};
+
+    # Notificações ao vivo (Server-Sent Events): sem buffer, para cada evento sair na hora,
+    # e com leitura longa, porque a conexão fica aberta (a API manda um ping a cada 25 s).
+    location = /api/notifications/stream {
+        proxy_pass $api_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+        proxy_set_header X-Request-Id $request_id;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 1h;
+    }
+
+    # Só /api/ vai para a API. /actuator (health check) fica acessível apenas na rede interna.
+    location /api/ {
+        proxy_pass $api_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        # Acrescenta o IP de quem conectou no fim da lista; a API confia só no último
+        # IP que não é de rede interna, então o que o cliente escrever antes é ignorado.
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $forwarded_proto;
+        # Mesmo id no log do nginx e no da API (RequestLoggingConfig).
+        proxy_set_header X-Request-Id $request_id;
+        proxy_read_timeout 30s;
+    }
+
+    # Arquivos do build com hash no nome: podem ficar em cache por 1 ano.
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # O index.html sempre fresco, para o navegador pegar os arquivos novos depois de um deploy.
+    location = /index.html {
+        expires -1;
+    }
+
+    # Rotas do React (/login, /financas...): qualquer caminho que não é arquivo vira o index.html.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

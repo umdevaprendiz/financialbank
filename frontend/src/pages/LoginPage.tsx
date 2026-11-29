@@ -1,21 +1,25 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import "../styles/scene.css";
 import "../styles/auth.css";
 import { useAuth } from "../context/useAuth";
 import { ApiError } from "../api/client";
 import { Wordmark } from "../components/Logo";
 import { Notif } from "../components/Scene3D";
+import type { LoginRedirectState } from "../components/ProtectedRoute";
 
 export function LoginPage() {
   const { user, loading: authLoading, login } = useAuth();
   const navigate = useNavigate();
+  const redirect = (useLocation().state ?? {}) as LoginRedirectState;
+  // Só caminhos internos: nada de voltar para um endereço montado por outra pessoa.
+  const target = redirect.from?.startsWith("/") && !redirect.from.startsWith("//") ? redirect.from : "/financas";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  if (!authLoading && user) return <Navigate to="/financas" replace />;
+  if (!authLoading && user) return <Navigate to={target} replace />;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -23,7 +27,7 @@ export function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      navigate("/financas");
+      navigate(target, { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Erro ao entrar.");
     } finally {
@@ -45,6 +49,9 @@ export function LoginPage() {
       <main className="login-card">
         <h1>Sua mesa de finanças está pronta.</h1>
         <p className="subtitle">Entre para continuar de onde parou.</p>
+        {redirect.expired && (
+          <p className="notice-text" role="status">Sua sessão expirou. Entre de novo para continuar.</p>
+        )}
         <form onSubmit={handleSubmit}>
           <div className="field">
             <label htmlFor="email">E-mail</label>

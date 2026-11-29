@@ -1,0 +1,153 @@
+# Produção no Coolify (Build Pack "Docker Compose", Docker Compose Location: /compose.coolify.yml).
+# Para rodar na sua máquina, use o compose.yml.
+#
+# Diferenças em relação ao compose.yml:
+#  - Nenhuma porta publicada. O proxy do Coolify (HTTPS automático) é a única entrada:
+#    na tela do serviço financialbank-web, coloque o domínio com a porta do container,
+#    https://seu-dominio.com.br:8080 (o site abre sem a porta; ela só diz onde o nginx escuta).
+#  - Nomes de serviço únicos (financialbank-*): no Coolify, apps diferentes podem dividir
+#    a mesma rede, e um nome genérico como "app" ou "mysql" poderia resolver para o
+#    container de outro projeto.
+#  - Backup diário do banco (financialbank-backup) num volume próprio.
+#  - Teto de memória por serviço (somam ~3,2 GB): um pico num deles não derruba os outros.
+#
+# As variáveis ${...} aparecem na aba Environment Variables do recurso no Coolify.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  financialbank-mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      MYSQL_ROOT_PASSWORD: ${CHAVE_SQL_ROOT_PASSWORD:?gere uma senha longa}
+      MYSQL_DATABASE: ${CHAVE_SQL_DB:-financialbank}
+      MYSQL_USER: ${CHAVE_SQL_USER:-financialbank}
+      MYSQL_PASSWORD: ${CHAVE_SQL_PASSWORD:?gere uma senha longa}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    mem_limit: 768m
+
+  financialbank-kafka:
+    image: apache/kafka:3.9.1
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      CLUSTER_ID: fInAnCiAlBaNk-eVeNtS1
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://financialbank-kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@financialbank-kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      # 7 dias no tópico; a API guarda a marca de "já processado" por 30 (precisa ser maior).
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_HEAP_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    mem_limit: 1g
+
+  financialbank-api:
+    build: .
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      financialbank-mysql:
+        condition: service_healthy
+      financialbank-kafka:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      APP_EVENTS_TRANSPORT: kafka
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: financialbank-kafka:9092
+      CHAVE_SQL_HOST: financialbank-mysql:3306
+      CHAVE_SQL_DB: ${CHAVE_SQL_DB:-financialbank}
+      CHAVE_SQL_USER: ${CHAVE_SQL_USER:-financialbank}
+      CHAVE_SQL_PASSWORD: ${CHAVE_SQL_PASSWORD:?gere uma senha longa}
+      # O endereço do site, com https e sem barra no fim: https://seu-dominio.com.br
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:?coloque https://seu-dominio}
+      APP_COOKIE_SECURE: "true"
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-America/Sao_Paulo}
+    # A JVM usa até 75% disto (Dockerfile): ~770 MB de heap.
+    mem_limit: 1g
+
+  financialbank-web:
+    build: ./frontend
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
+      # Config gerada do template na subida; dono = usuário nginx da imagem (101).
+      - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
+    depends_on:
+      financialbank-api:
+        condition: service_healthy
+    environment:
+      API_UPSTREAM: http://financialbank-api:8080
+    mem_limit: 128m
+
+  financialbank-backup:
+    build: ./deploy/backup
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      financialbank-mysql:
+        condition: service_healthy
+    environment:
+      BACKUP_DB_HOST: financialbank-mysql
+      CHAVE_SQL_DB: ${CHAVE_SQL_DB:-financialbank}
+      CHAVE_SQL_USER: ${CHAVE_SQL_USER:-financialbank}
+      CHAVE_SQL_PASSWORD: ${CHAVE_SQL_PASSWORD:?gere uma senha longa}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: ${APP_TIME_ZONE:-America/Sao_Paulo}
+    volumes:
+      # Os backups têm os dados de todo mundo: ficam num volume do Docker, só no servidor.
+      - mysql_backups:/backups
+    mem_limit: 256m
+
+volumes:
+  mysql_data:
+  kafka_data:
+  mysql_backups:

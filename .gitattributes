@@ -1,2 +1,5 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+# Arquivos que rodam dentro de containers Linux: sempre LF, mesmo com checkout no Windows.
+*.sh text eol=lf
+frontend/nginx/*.template text eol=lf

@@ -1,40 +1,37 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
-  addExpense,
+  getCategories,
+  getClosedMonths,
   getExpenses,
   getIncome,
+  getInsights,
   getSummary,
-  updateIncome,
+  type Category,
+  type ClosedMonth,
+  type Insight,
   type ExpenseEntry,
+  type ExpenseFilters,
+  type MonthSummary,
   type PaymentMethod,
-  type PersonalFinanceSummary,
 } from "../api/finance";
 import { ApiError } from "../api/client";
 import { useAuth } from "../context/useAuth";
-import { currency, daysLeftInMonth, firstName, relativeTime, todayLabel } from "../lib/format";
-import { ArrowDownIcon, ArrowUpIcon, CloseIcon, PencilIcon, PlusIcon } from "../components/Icons";
+import { currency, firstName, relativeTime, todayLabel } from "../lib/format";
+import { monthKey, monthName, parseLocalDate, type MonthKey } from "../lib/month";
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, PencilIcon, PlusIcon, SearchIcon, SparkIcon, TagIcon } from "../components/Icons";
 import { LogoTile } from "../components/Logo";
-
-const METHOD_LABEL: Record<PaymentMethod, string> = {
-  DINHEIRO: "Dinheiro",
-  PIX: "PIX",
-  CARTAO: "Cartão",
-  BOLETO: "Boleto",
-  TRANSFERENCIA: "Transferência",
-};
-
-const METHOD_SHORT: Record<PaymentMethod, string> = {
-  DINHEIRO: "R$",
-  PIX: "PX",
-  CARTAO: "CC",
-  BOLETO: "BL",
-  TRANSFERENCIA: "TR",
-};
-
-type WorthIt = "sim" | "nao" | "";
+import { Dialog } from "../components/Dialog";
+import { ExpenseForm } from "../components/ExpenseForm";
+import { METHOD_LABEL } from "../lib/labels";
+import { IncomeForm } from "../components/IncomeForm";
+import { MonthSwitcher } from "../components/MonthSwitcher";
+import { ColumnChart, type Column } from "../components/ColumnChart";
+import { CategoryBreakdown } from "../components/CategoryBreakdown";
+import { CategoryGlyph } from "../components/CategoryGlyph";
 
 const RING_C = 2 * Math.PI * 72;
-const HISTORY_PREVIEW = 8;
+const PAGE_SIZE = 20;
 
 function ringColor(percent: number) {
   if (percent >= 100) return "var(--negative)";
@@ -42,67 +39,132 @@ function ringColor(percent: number) {
   return "var(--accent)";
 }
 
-function sameMonth(a: Date, b: Date) {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
-}
-
-/** Soma dos gastos de cada um dos últimos `n` dias (hoje por último). */
-function lastDays(expenses: ExpenseEntry[], n: number) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = Array.from({ length: n }, (_, i) => {
-    const d = new Date(today);
-    d.setDate(d.getDate() - (n - 1 - i));
-    return { key: d.toDateString(), label: String(d.getDate()), total: 0, isToday: i === n - 1 };
-  });
-  const index = new Map(days.map((d, i) => [d.key, i]));
-  for (const e of expenses) {
-    const d = new Date(e.dateCreation);
-    d.setHours(0, 0, 0, 0);
-    const i = index.get(d.toDateString());
-    if (i !== undefined) days[i].total += Number(e.amount);
-  }
-  return days;
-}
+type Filters = Required<Pick<ExpenseFilters, "category" | "method" | "worthIt" | "q">>;
+const NO_FILTERS: Filters = { category: "", method: "", worthIt: "", q: "" };
 
 export function FinancePage() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlMonth = searchParams.get("mes");
+  const month: MonthKey = urlMonth && /^\d{4}-\d{2}$/.test(urlMonth) && urlMonth <= monthKey() ? urlMonth : monthKey();
+  const setMonth = useCallback(
+    (next: MonthKey) => setSearchParams(next === monthKey() ? {} : { mes: next }, { replace: true }),
+    [setSearchParams],
+  );
+  const [insights, setInsights] = useState<Insight[]>([]);
+  const [closed, setClosed] = useState<ClosedMonth[]>([]);
   const [income, setIncome] = useState<number | null>(null);
-  const [summary, setSummary] = useState<PersonalFinanceSummary | null>(null);
-  const [expenses, setExpenses] = useState<ExpenseEntry[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [summary, setSummary] = useState<MonthSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
+
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [search, setSearch] = useState("");
+  const [expenses, setExpenses] = useState<ExpenseEntry[]>([]);
+  const [page, setPage] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
+  const [totalItems, setTotalItems] = useState(0);
+  const [loadingList, setLoadingList] = useState(false);
+  const [editing, setEditing] = useState<ExpenseEntry | null>(null);
+
   const expenseDialog = useRef<HTMLDialogElement>(null);
+  const editDialog = useRef<HTMLDialogElement>(null);
   const incomeDialog = useRef<HTMLDialogElement>(null);
 
-  async function loadAll() {
+  const loadBase = useCallback(async () => {
     try {
-      const [incomeData, summaryData, expenseData] = await Promise.all([getIncome(), getSummary(), getExpenses()]);
+      const [incomeData, categoryData] = await Promise.all([getIncome(), getCategories()]);
       setIncome(Number(incomeData.averageIncome));
-      setSummary(summaryData);
-      setExpenses(expenseData);
+      setCategories(categoryData);
     } catch (err) {
       setLoadError(err instanceof ApiError ? err.message : "Erro ao carregar dados financeiros.");
     }
-  }
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carregar os dados financeiros ao montar a página
-    loadAll();
   }, []);
 
-  const days = useMemo(() => lastDays(expenses, 14), [expenses]);
+  const loadSummary = useCallback(async () => {
+    try {
+      const [summaryData, insightData] = await Promise.all([getSummary(month), getInsights(month)]);
+      setSummary(summaryData);
+      setInsights(insightData);
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : "Erro ao carregar o resumo do mês.");
+    }
+  }, [month]);
 
-  const month = useMemo(() => {
-    const now = new Date();
-    const thisMonth = expenses.filter((e) => sameMonth(new Date(e.dateCreation), now));
-    const notWorth = thisMonth.filter((e) => e.worthIt === false);
-    return {
-      count: thisMonth.length,
-      notWorthTotal: notWorth.reduce((s, e) => s + Number(e.amount), 0),
-      notWorthCount: notWorth.length,
-    };
-  }, [expenses]);
+  const loadExpenses = useCallback(
+    async (nextPage: number) => {
+      setLoadingList(true);
+      try {
+        const data = await getExpenses({ month, ...filters }, nextPage, PAGE_SIZE);
+        setExpenses((prev) => (nextPage === 0 ? data.items : [...prev, ...data.items]));
+        setPage(data.page);
+        setHasNext(data.hasNext);
+        setTotalItems(data.totalItems);
+      } catch (err) {
+        setLoadError(err instanceof ApiError ? err.message : "Erro ao carregar os gastos.");
+      } finally {
+        setLoadingList(false);
+      }
+    },
+    [month, filters],
+  );
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carregar renda e categorias ao montar a página
+    loadBase();
+    getClosedMonths().then(setClosed).catch(() => undefined);
+  }, [loadBase]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- recarregar o resumo quando o mês muda
+    loadSummary();
+  }, [loadSummary]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- recarregar a lista quando o mês ou os filtros mudam
+    loadExpenses(0);
+  }, [loadExpenses]);
+
+  // A busca por texto espera a pessoa parar de digitar.
+  useEffect(() => {
+    const timer = setTimeout(() => setFilters((f) => (f.q === search.trim() ? f : { ...f, q: search.trim() })), 350);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const days = useMemo<Column[]>(() => {
+    const daily = summary?.daily ?? [];
+    const last = daily.length;
+    return daily.map((d, i) => {
+      const date = parseLocalDate(d.date);
+      const n = date.getDate();
+      const isToday = summary?.currentMonth === true && i === last - 1;
+      // Rótulo só em alguns dias (1, 5, 10, 15...) e no último/hoje: 31 números não cabem.
+      const labeled = n === 1 || n % 5 === 0 || i === last - 1;
+      return {
+        key: d.date,
+        axisLabel: labeled ? String(n) : "",
+        title: date.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "long" }),
+        value: Number(d.total),
+        highlight: isToday,
+      };
+    });
+  }, [summary]);
+
+  async function afterExpenseChange(dialog: React.RefObject<HTMLDialogElement | null>) {
+    dialog.current?.close();
+    await Promise.all([loadSummary(), loadExpenses(0)]);
+  }
+
+  async function afterIncomeChange() {
+    incomeDialog.current?.close();
+    await Promise.all([loadBase(), loadSummary()]);
+  }
+
+  function openEdit(expense: ExpenseEntry) {
+    setEditing(expense);
+    // Abre depois que o formulário do gasto escolhido foi montado.
+    requestAnimationFrame(() => editDialog.current?.showModal());
+  }
 
   if (loadError) return <p className="error-text" role="alert">{loadError}</p>;
 
@@ -121,35 +183,35 @@ export function FinancePage() {
         <h1>Qual a sua renda média por mês?</h1>
         <p className="subtitle">É com ela que a gente calcula quanto ainda resta no mês. Dá pra mudar quando quiser.</p>
         <div className="card">
-          <IncomeForm submitLabel="Salvar e continuar" onSaved={loadAll} />
+          <IncomeForm submitLabel="Salvar e continuar" onSaved={afterIncomeChange} />
         </div>
       </div>
     );
   }
 
+  const isCurrent = summary?.currentMonth ?? month === monthKey();
+  const closedMonth = closed.find((c) => c.month === month) ?? null;
   const percent = summary ? Number(summary.percentOfIncomeSpent) : 0;
   const remaining = summary ? Number(summary.remaining) : income;
-  const spent = summary ? Number(summary.totalSpentThisMonth) : 0;
+  const spent = summary ? Number(summary.totalSpent) : 0;
   const change = summary ? Number(summary.percentChangeVsPreviousMonth) : 0;
   const previous = summary ? Number(summary.previousMonthTotal) : 0;
-  const daysLeft = daysLeftInMonth();
-  const perDay = remaining > 0 ? remaining / daysLeft : 0;
-  const avgPerDay = spent / new Date().getDate();
+  const daysLeft = summary?.daysLeft ?? 0;
+  const perDay = remaining > 0 && daysLeft > 0 ? remaining / daysLeft : 0;
+  const projected = summary?.projectedTotal == null ? null : Number(summary.projectedTotal);
 
-  const remainingText = currency(remaining);
+  const remainingText = currency(Math.abs(remaining));
   const commaAt = remainingText.lastIndexOf(",");
   const remainingMain = commaAt > 0 ? remainingText.slice(0, commaAt) : remainingText;
   const remainingCents = commaAt > 0 ? remainingText.slice(commaAt) : "";
 
-  const maxDay = Math.max(...days.map((d) => d.total), 1);
   const byMethod = summary?.byMethod ?? [];
   const maxMethod = Math.max(...byMethod.map((m) => Number(m.total)), 1);
-  const visibleExpenses = showAll ? expenses : expenses.slice(0, HISTORY_PREVIEW);
+  const filtering = Object.values(filters).some(Boolean);
 
-  async function afterSave(dialog: RefObject<HTMLDialogElement | null>) {
-    dialog.current?.close();
-    await loadAll();
-  }
+  const balanceLabel = remaining < 0
+    ? (isCurrent ? "Você passou da renda em" : `Passou da renda em ${monthName(month, false).toLowerCase()}`)
+    : (isCurrent ? "Disponível este mês" : `Sobrou em ${monthName(month, false).toLowerCase()}`);
 
   return (
     <div>
@@ -158,14 +220,15 @@ export function FinancePage() {
           <div className="fin-date">{todayLabel()}</div>
           <h1 className="fin-hello">Olá, {firstName(user?.nome) || "Usuário"}</h1>
         </div>
+        <MonthSwitcher month={month} onChange={setMonth} />
       </div>
 
       <div className="fin-grid">
         <section className="panel balance" aria-label="Saldo do mês">
           <div>
-            <div className="balance-label">{remaining < 0 ? "Você passou da renda em" : "Disponível este mês"}</div>
+            <div className="balance-label">{balanceLabel}</div>
             <div className={`balance-amount ${remaining < 0 ? "negative" : ""}`}>
-              {remainingMain}
+              {remaining < 0 ? "−" : ""}{remainingMain}
               <span className="balance-cents">{remainingCents}</span>
             </div>
             <div className="balance-sub">
@@ -173,7 +236,7 @@ export function FinancePage() {
               {previous > 0 && (
                 <span className={`pill ${change > 0 ? "negative" : "positive"}`}>
                   {change > 0 ? <ArrowUpIcon size={12} /> : <ArrowDownIcon size={12} />}
-                  {Math.abs(change).toFixed(1)}% vs. mês passado
+                  {Math.abs(change).toFixed(1)}% vs. mês anterior
                 </span>
               )}
             </div>
@@ -187,7 +250,7 @@ export function FinancePage() {
             </div>
           </div>
           <div className="ring">
-            <svg width="176" height="176" viewBox="0 0 176 176" role="img" aria-label={`${Math.round(percent)}% da renda já usada`}>
+            <svg width="176" height="176" viewBox="0 0 176 176" role="img" aria-label={`${Math.round(percent)}% da renda usada`}>
               <circle cx="88" cy="88" r="72" fill="none" stroke="var(--border)" strokeWidth="14" />
               <circle
                 cx="88" cy="88" r="72" fill="none"
@@ -204,17 +267,33 @@ export function FinancePage() {
         </section>
 
         <section className="panel">
-          <h2 style={{ marginBottom: 14 }}>Este mês</h2>
+          <h2 style={{ marginBottom: 14 }}>{isCurrent ? "Este mês" : monthName(month)}</h2>
           <div className="stat-rows">
+            {isCurrent ? (
+              <div className="stat-row">
+                <span className="label">Dá pra gastar por dia</span>
+                <span className="value">
+                  {currency(perDay)}
+                  <small>{remaining > 0 ? `pelos próximos ${daysLeft} dias` : "a renda do mês já foi"}</small>
+                </span>
+              </div>
+            ) : (
+              <div className="stat-row">
+                <span className="label">Média por dia</span>
+                <span className="value">{currency(Number(summary?.dailyAverage ?? 0))}</span>
+              </div>
+            )}
+            {projected !== null && (
+              <div className="stat-row">
+                <span className="label">No ritmo de hoje, o mês fecha em</span>
+                <span className={`value ${projected > income ? "negative-text" : ""}`}>
+                  {currency(projected)}
+                  <small>{projected > income ? `${currency(projected - income)} acima da renda` : `${currency(income - projected)} abaixo da renda`}</small>
+                </span>
+              </div>
+            )}
             <div className="stat-row">
-              <span className="label">Dá pra gastar por dia</span>
-              <span className="value">
-                {currency(perDay)}
-                <small>{remaining > 0 ? `pelos próximos ${daysLeft} dias` : "a renda do mês já foi"}</small>
-              </span>
-            </div>
-            <div className="stat-row">
-              <span className="label">Vs. mês passado</span>
+              <span className="label">Vs. mês anterior</span>
               <span className="value">
                 {previous > 0 ? `${change > 0 ? "+" : ""}${change.toFixed(1)}%` : "—"}
                 <small>{previous > 0 ? `${currency(previous)} no mês anterior` : "Sem gastos no mês anterior"}</small>
@@ -223,13 +302,13 @@ export function FinancePage() {
             <div className="stat-row">
               <span className="label">Não valeu a pena</span>
               <span className="value">
-                {currency(month.notWorthTotal)}
-                <small>{month.notWorthCount} gasto(s)</small>
+                {currency(Number(summary?.notWorthItTotal ?? 0))}
+                <small>{summary?.notWorthItCount ?? 0} gasto(s)</small>
               </span>
             </div>
             <div className="stat-row">
               <span className="label">Lançamentos</span>
-              <span className="value">{month.count}</span>
+              <span className="value">{summary?.count ?? 0}</span>
             </div>
           </div>
         </section>
@@ -237,24 +316,60 @@ export function FinancePage() {
         <section className="panel">
           <div className="card-head" style={{ marginBottom: 20 }}>
             <h2>Gastos por dia</h2>
-            <span className="meta">Média de {currency(avgPerDay)}/dia no mês</span>
+            <span className="meta">Média de {currency(Number(summary?.dailyAverage ?? 0))}/dia</span>
           </div>
-          <div className="daily-chart" role="img" aria-label="Gastos de cada um dos últimos 14 dias">
-            {days.map((d) => (
-              <div key={d.key} className={`daily-col ${d.isToday ? "today" : ""}`} title={`Dia ${d.label}: ${currency(d.total)}`}>
-                <div className="daily-bar" style={{ height: d.total > 0 ? Math.max(6, (d.total / maxDay) * 150) : 4 }} />
-                <span className="daily-label">{d.label}</span>
-              </div>
-            ))}
-          </div>
+          {days.length === 0 ? (
+            <p className="empty-state">Sem dias para mostrar.</p>
+          ) : (
+            <ColumnChart columns={days} format={currency} label={`Gastos por dia em ${monthName(month)}`} valueLabel="Gasto" height={200} />
+          )}
         </section>
 
         <section className="panel">
+          <div className="card-head" style={{ marginBottom: 18 }}>
+            <h2>Por categoria</h2>
+            <Link to="/categorias" className="meta-link"><TagIcon size={14} /> Categorias</Link>
+          </div>
+          <CategoryBreakdown items={summary?.byCategory ?? []} total={spent} limit={6} />
+        </section>
+
+        {(insights.length > 0 || closedMonth) && (
+          <section className="panel fin-span-md" aria-labelledby="insights-title">
+            <div className="card-head">
+              <h2 id="insights-title"><SparkIcon size={16} /> {isCurrent ? "Observações do mês" : `Observações de ${monthName(month, false).toLowerCase()}`}</h2>
+              {closedMonth && (
+                <span className="pill neutral"><CheckIcon size={12} /> mês fechado</span>
+              )}
+            </div>
+            {closedMonth && (
+              <p className="closed-month">
+                Fechou com {currency(Number(closedMonth.total))} em {closedMonth.expenseCount} gasto(s)
+                {Number(closedMonth.income) > 0 && (Number(closedMonth.income) >= Number(closedMonth.total)
+                  ? `, sobraram ${currency(Number(closedMonth.income) - Number(closedMonth.total))}`
+                  : `, ${currency(Number(closedMonth.total) - Number(closedMonth.income))} acima da renda`)}
+                {closedMonth.topCategory ? `. Onde mais saiu dinheiro: ${closedMonth.topCategory}.` : "."}
+              </p>
+            )}
+            <ul className="insight-list">
+              {insights.map((i) => (
+                <li key={i.kind + i.title} className={`insight insight-${i.tone}`}>
+                  <span className="insight-mark" aria-hidden="true" />
+                  <div>
+                    <strong>{i.title}</strong>
+                    <span>{i.body}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="panel fin-span-md">
           <h2 style={{ marginBottom: 18 }}>Por forma de pagamento</h2>
           {byMethod.length === 0 ? (
-            <p className="empty-state">Nenhum gasto neste mês.</p>
+            <p className="empty-state">Nenhum gasto no período.</p>
           ) : (
-            <ul className="method-list">
+            <ul className="method-list method-list-grid">
               {byMethod.map((m) => (
                 <li key={m.method} className={`m-${m.method}`}>
                   <div className="method-top">
@@ -273,188 +388,91 @@ export function FinancePage() {
         <section className="panel fin-span">
           <div className="card-head">
             <h2>Movimentações</h2>
-            {expenses.length > HISTORY_PREVIEW && (
-              <button type="button" className="ghost" onClick={() => setShowAll((v) => !v)}>
-                {showAll ? "Ver menos" : `Ver todas (${expenses.length})`}
+            <span className="meta">{totalItems} {totalItems === 1 ? "gasto" : "gastos"}{filtering ? " no filtro" : ""}</span>
+          </div>
+
+          <div className="filter-row" role="search">
+            <label className="search-input">
+              <SearchIcon size={16} />
+              <span className="sr-only">Buscar na descrição ou no motivo</span>
+              <input type="search" placeholder="Buscar..." value={search} maxLength={100} onChange={(e) => setSearch(e.target.value)} />
+            </label>
+            <label>
+              <span className="sr-only">Categoria</span>
+              <select value={filters.category} onChange={(e) => setFilters({ ...filters, category: e.target.value })}>
+                <option value="">Todas as categorias</option>
+                {categories.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
+                <option value="none">Sem categoria</option>
+              </select>
+            </label>
+            <label>
+              <span className="sr-only">Forma de pagamento</span>
+              <select value={filters.method} onChange={(e) => setFilters({ ...filters, method: e.target.value as PaymentMethod | "" })}>
+                <option value="">Todas as formas</option>
+                {(Object.keys(METHOD_LABEL) as PaymentMethod[]).map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
+              </select>
+            </label>
+            <label>
+              <span className="sr-only">Valeu a pena?</span>
+              <select value={filters.worthIt} onChange={(e) => setFilters({ ...filters, worthIt: e.target.value as Filters["worthIt"] })}>
+                <option value="">Valeu ou não</option>
+                <option value="true">Valeu a pena</option>
+                <option value="false">Não valeu</option>
+              </select>
+            </label>
+            {filtering && (
+              <button type="button" className="ghost" onClick={() => { setSearch(""); setFilters(NO_FILTERS); }}>
+                Limpar
               </button>
             )}
           </div>
-          {expenses.length === 0 && <p className="empty-state">Nenhum gasto lançado ainda. Que tal o primeiro?</p>}
-          <ul>
-            {visibleExpenses.map((e) => (
-              <li key={e.id} className={`tx-row m-${e.paymentMethod}`}>
-                <span className="method-badge" aria-hidden="true">{METHOD_SHORT[e.paymentMethod]}</span>
-                <div className="tx-text">
-                  <div className="tx-title">{e.description || METHOD_LABEL[e.paymentMethod]}</div>
-                  <span className="meta">
-                    {relativeTime(e.dateCreation)} · {METHOD_LABEL[e.paymentMethod]}
-                    {e.reason ? ` · ${e.reason}` : ""}
-                  </span>
-                </div>
-                {e.worthIt !== null && (
-                  <span className={`pill ${e.worthIt ? "positive" : "negative"}`}>{e.worthIt ? "valeu" : "não valeu"}</span>
-                )}
-                <span className="tx-amount">−{currency(Number(e.amount))}</span>
+
+          {expenses.length === 0 && !loadingList && (
+            <p className="empty-state">
+              {filtering ? "Nenhum gasto com esses filtros." : isCurrent ? "Nenhum gasto lançado ainda. Que tal o primeiro?" : "Nenhum gasto neste mês."}
+            </p>
+          )}
+          <ul className={loadingList && page === 0 ? "is-refreshing" : ""}>
+            {expenses.map((e) => (
+              <li key={e.id}>
+                <button type="button" className="tx-row" onClick={() => openEdit(e)} aria-label={`Editar ${e.description || METHOD_LABEL[e.paymentMethod]}, ${currency(Number(e.amount))}`}>
+                  <CategoryGlyph category={e.category} />
+                  <div className="tx-text">
+                    <div className="tx-title">{e.description || e.category?.name || METHOD_LABEL[e.paymentMethod]}</div>
+                    <span className="meta">
+                      {relativeTime(e.dateCreation)} · {e.category?.name ?? "Sem categoria"} · {METHOD_LABEL[e.paymentMethod]}
+                      {e.reason ? ` · ${e.reason}` : ""}
+                    </span>
+                  </div>
+                  {e.worthIt !== null && (
+                    <span className={`pill ${e.worthIt ? "positive" : "negative"}`}>{e.worthIt ? "valeu" : "não valeu"}</span>
+                  )}
+                  <span className="tx-amount">−{currency(Number(e.amount))}</span>
+                </button>
               </li>
             ))}
           </ul>
+          {hasNext && (
+            <div className="load-more">
+              <button type="button" className="secondary" disabled={loadingList} onClick={() => loadExpenses(page + 1)}>
+                {loadingList ? "Carregando..." : "Carregar mais"}
+              </button>
+            </div>
+          )}
         </section>
       </div>
 
       <Dialog dialogRef={expenseDialog} title="Lançar gasto">
-        <ExpenseForm onSaved={() => afterSave(expenseDialog)} />
+        <ExpenseForm categories={categories} onSaved={() => afterExpenseChange(expenseDialog)} />
+      </Dialog>
+      <Dialog dialogRef={editDialog} title="Editar gasto" onClose={() => setEditing(null)}>
+        {editing && (
+          <ExpenseForm key={editing.id} categories={categories} expense={editing} onSaved={() => afterExpenseChange(editDialog)} />
+        )}
       </Dialog>
       <Dialog dialogRef={incomeDialog} title="Ajustar renda">
-        <IncomeForm initial={income} submitLabel="Salvar renda" onSaved={() => afterSave(incomeDialog)} />
+        <IncomeForm initial={income} submitLabel="Salvar renda" onSaved={afterIncomeChange} />
       </Dialog>
     </div>
-  );
-}
-
-function Dialog({ dialogRef, title, children }: { dialogRef: RefObject<HTMLDialogElement | null>; title: string; children: ReactNode }) {
-  const titleId = `dlg-${title.replace(/\s+/g, "-").toLowerCase()}`;
-  return (
-    <dialog
-      ref={dialogRef}
-      className="dialog"
-      aria-labelledby={titleId}
-      onClick={(e) => {
-        // Clique no fundo escuro (fora do cartão) fecha.
-        if (e.target === e.currentTarget) e.currentTarget.close();
-      }}
-    >
-      <div className="dialog-card">
-        <div className="dialog-head">
-          <h2 id={titleId}>{title}</h2>
-          <button type="button" className="icon-btn" aria-label="Fechar" onClick={() => dialogRef.current?.close()}>
-            <CloseIcon />
-          </button>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  );
-}
-
-function IncomeForm({ initial, submitLabel, onSaved }: { initial?: number; submitLabel: string; onSaved: () => Promise<void> | void }) {
-  const [value, setValue] = useState(initial ? String(initial) : "");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const n = Number(value);
-    if (Number.isNaN(n) || n < 0) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await updateIncome(n);
-      await onSaved();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Erro ao salvar a renda.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit}>
-      <div className="field">
-        <label htmlFor="income">Renda média mensal</label>
-        <div className="money-input money-input-lg">
-          <span>R$</span>
-          <input id="income" type="number" min="0" step="0.01" placeholder="0,00" value={value} onChange={(e) => setValue(e.target.value)} required />
-        </div>
-      </div>
-      {error && <p className="error-text" role="alert">{error}</p>}
-      <button type="submit" className="btn-block" disabled={saving}>{saving ? "Salvando..." : submitLabel}</button>
-    </form>
-  );
-}
-
-function ExpenseForm({ onSaved }: { onSaved: () => Promise<void> | void }) {
-  const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState<PaymentMethod>("PIX");
-  const [description, setDescription] = useState("");
-  const [worthIt, setWorthIt] = useState<WorthIt>("");
-  const [reason, setReason] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const value = Number(amount);
-    if (Number.isNaN(value) || value <= 0) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await addExpense({
-        amount: value,
-        paymentMethod: method,
-        description,
-        worthIt: worthIt === "" ? null : worthIt === "sim",
-        reason,
-      });
-      setAmount("");
-      setDescription("");
-      setWorthIt("");
-      setReason("");
-      await onSaved();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Erro ao lançar gasto.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const worthOptions: [WorthIt, string][] = [["sim", "Sim"], ["nao", "Não"], ["", "Não sei"]];
-
-  return (
-    <form onSubmit={handleSubmit}>
-      <div className="field">
-        <label htmlFor="amount">Valor</label>
-        <div className="money-input money-input-lg">
-          <span>R$</span>
-          <input id="amount" type="number" min="0.01" step="0.01" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} required />
-        </div>
-      </div>
-
-      <fieldset className="field">
-        <legend>Forma de pagamento</legend>
-        <div className="chip-group">
-          {(Object.keys(METHOD_LABEL) as PaymentMethod[]).map((m) => (
-            <label key={m} className={`chip ${method === m ? "selected" : ""}`}>
-              <input type="radio" name="method" value={m} checked={method === m} onChange={() => setMethod(m)} />
-              {METHOD_LABEL[m]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="field">
-        <label htmlFor="description">Descrição</label>
-        <input id="description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ex.: almoço, uber, aluguel..." />
-      </div>
-
-      <fieldset className="field">
-        <legend>Valeu a pena?</legend>
-        <div className="segmented">
-          {worthOptions.map(([value, label]) => (
-            <label key={label} className={worthIt === value ? `selected ${value === "nao" ? "neg" : ""}` : ""}>
-              <input type="radio" name="worthIt" value={value} checked={worthIt === value} onChange={() => setWorthIt(value)} />
-              {label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="field">
-        <label htmlFor="reason">Por quê?</label>
-        <input id="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Opcional" />
-      </div>
-
-      {error && <p className="error-text" role="alert">{error}</p>}
-      <button type="submit" className="btn-block" disabled={saving}>{saving ? "Salvando..." : "Lançar gasto"}</button>
-    </form>
   );
 }

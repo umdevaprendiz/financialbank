@@ -1,67 +1,54 @@
 package com.example.financialbank.controller;
 
-
-
-import com.example.financialbank.dto.DashboardDTO;
-import com.example.financialbank.dto.UserUpdateDTO;
+import com.example.financialbank.dto.request.UserUpdateDTO;
+import com.example.financialbank.dto.response.AdminUserView;
 import com.example.financialbank.model.User;
-import com.example.financialbank.repository.UserRepository;
 import com.example.financialbank.service.AdminService;
-import com.example.financialbank.service.DashboardService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+// Gerencia contas (dados de cadastro e acesso). Não expõe as finanças de ninguém.
 @RestController
-@RequestMapping("/admin")
+@RequestMapping("/api/admin")
 public class AdminController {
     private final AdminService service;
-    private final UserRepository repository;
-    private final DashboardService dashboardService;
 
-    public AdminController(AdminService service, UserRepository repository, DashboardService dashboardService){
-        this.repository = repository;
+    public AdminController(AdminService service) {
         this.service = service;
-        this.dashboardService = dashboardService;
     }
 
     @GetMapping("/users")
-    public ResponseEntity<List<User>> listarUsuarios(){
-        return ResponseEntity.ok(service.listarUsuarios());
+    public List<AdminUserView> listarUsuarios() {
+        return service.listarUsuarios().stream().map(AdminUserView::of).toList();
     }
 
     @GetMapping("/users/{id}")
-    public ResponseEntity<User> buscarPorId(@PathVariable Long id){
-        return ResponseEntity.ok(service.buscarPorId(id));
+    public AdminUserView buscarPorId(@PathVariable Long id) {
+        return AdminUserView.of(service.buscarPorId(id));
     }
 
     @DeleteMapping("/users/{id}")
-    public ResponseEntity<Void> deletarUsuario(@PathVariable Long id){
-       service.deletarUsuario(id);
-       return ResponseEntity.noContent().build();
+    public ResponseEntity<Void> deletarUsuario(@PathVariable Long id, @AuthenticationPrincipal User admin) {
+        service.deletarUsuario(id, admin);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/users/{id}")
-    public ResponseEntity<User> editarUsuario(@PathVariable Long id, @Valid @RequestBody UserUpdateDTO DTO){
-        return ResponseEntity.ok(service.editarUsuario(id, DTO));
+    public AdminUserView editarUsuario(@PathVariable Long id, @Valid @RequestBody UserUpdateDTO dto) {
+        return AdminUserView.of(service.editarUsuario(id, dto));
     }
 
-    @PatchMapping("/user/{id}/bloquear")
-    public ResponseEntity<User> bloquearUsuario(@PathVariable Long id){
-        return ResponseEntity.ok(service.bloquearUsuario(id));
+    @PatchMapping("/users/{id}/bloquear")
+    public AdminUserView bloquearUsuario(@PathVariable Long id, @AuthenticationPrincipal User admin) {
+        return AdminUserView.of(service.bloquearUsuario(id, admin));
     }
 
-    @PatchMapping("/user/{id}/desbloquear")
-    public ResponseEntity<User> desbloquearUsuario(@PathVariable Long id){
-        return ResponseEntity.ok(service.desbloquearUsuario(id));
+    @PatchMapping("/users/{id}/desbloquear")
+    public AdminUserView desbloquearUsuario(@PathVariable Long id) {
+        return AdminUserView.of(service.desbloquearUsuario(id));
     }
-
-    @GetMapping("/dashboard")
-    public ResponseEntity<DashboardDTO> montarDashboard(){
-        return ResponseEntity.ok(dashboardService.montarDashboard());
-    }
-
-
 }
