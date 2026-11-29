@@ -9,6 +9,8 @@
 Controle financeiro pessoal: cada pessoa tem o seu próprio painel, com seus gastos e sua renda.<br/>
 API em Java com Spring Boot e front-end em React com interface 3D.
 
+### 🔗 [financialbank.techoverdrive.com.br](https://financialbank.techoverdrive.com.br)
+
 <br/>
 
 ![Java](https://img.shields.io/badge/Java-25-C8F25C?style=flat-square&logo=openjdk&logoColor=white&labelColor=111318)
@@ -22,8 +24,8 @@ API em Java com Spring Boot e front-end em React com interface 3D.
 ![Kafka](https://img.shields.io/badge/Apache_Kafka-KRaft-C8F25C?style=flat-square&logo=apachekafka&logoColor=white&labelColor=111318)
 ![Docker](https://img.shields.io/badge/Docker-compose-C8F25C?style=flat-square&logo=docker&logoColor=white&labelColor=111318)
 <br/>
-![Status](https://img.shields.io/badge/status-em_desenvolvimento-F5B544?style=flat-square&labelColor=111318)
-![Deploy](https://img.shields.io/badge/deploy-pronto_com_Docker-C8F25C?style=flat-square&labelColor=111318)
+[![Status](https://img.shields.io/badge/status-no_ar-C8F25C?style=flat-square&labelColor=111318)](https://financialbank.techoverdrive.com.br)
+[![Deploy](https://img.shields.io/badge/deploy-Coolify-C8F25C?style=flat-square&labelColor=111318)](#deploy)
 
 [Telas](#telas) · [Funcionalidades](#funcionalidades) · [Stack](#stack) · [Arquitetura](#arquitetura) · [Como rodar](#como-rodar) · [API](#api) · [Roadmap](#roadmap)
 
@@ -34,6 +36,8 @@ API em Java com Spring Boot e front-end em React com interface 3D.
 <img src="docs/screenshots/inicio.png" alt="Tela inicial do FinancialBank com um celular em 3D e notificações de gastos" width="100%" />
 
 ## Sobre
+
+O projeto está **no ar**: acesse [financialbank.techoverdrive.com.br](https://financialbank.techoverdrive.com.br), crie sua conta e comece a lançar seus gastos.
 
 O **FinancialBank** responde uma pergunta simples: *quanto ainda resta do meu dinheiro este mês?*
 
@@ -328,6 +332,8 @@ X-CSRF-TOKEN: <token de GET /api/auth/csrf>
 
 ## Deploy
 
+O app está publicado em **[financialbank.techoverdrive.com.br](https://financialbank.techoverdrive.com.br)**.
+
 O deploy é no **Coolify**, num servidor próprio (VPS): ele builda as imagens direto do repositório, sobe o `compose.prod.yml` e cuida do HTTPS. A cada push, o CI builda as imagens, sobe o compose inteiro (com Kafka) e usa o app pelo nginx: cadastro, login, gasto, resumo, a projeção que chega pelo Kafka, os headers de segurança e o registro de senha errada.
 
 ### Primeira vez
@@ -392,7 +398,7 @@ O deploy é no **Coolify**, num servidor próprio (VPS): ele builda as imagens d
 - [x] Categorias com sugestão, orçamentos, gastos recorrentes, observações e fechamento do mês
 - [x] Conta e LGPD: exportar e excluir dados, política de privacidade e termos de uso
 - [x] Pronto para deploy: imagens Docker sem root, compose completo e CI que sobe tudo
-- [ ] Deploy público
+- [x] Deploy público em [financialbank.techoverdrive.com.br](https://financialbank.techoverdrive.com.br)
 - [x] Testes de integração com MySQL real (fluxo completo, cascata, proxy)
 - [x] Testes com Testcontainers (Kafka) e testes do front com Vitest
 - [x] Documentação da API com OpenAPI/Swagger
