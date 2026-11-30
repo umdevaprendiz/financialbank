@@ -9,6 +9,7 @@ import { CategoriesPage } from "./pages/CategoriesPage";
 import { SpendingPage } from "./pages/SpendingPage";
 import { AccountPage } from "./pages/AccountPage";
 import { RecurringPage } from "./pages/RecurringPage";
+import { AdminPage } from "./pages/AdminPage";
 import { PrivacyPage, TermsPage } from "./pages/LegalPage";
 
 function App() {
@@ -32,6 +33,7 @@ function App() {
         <Route path="/categorias" element={<CategoriesPage />} />
         <Route path="/recorrentes" element={<RecurringPage />} />
         <Route path="/conta" element={<AccountPage />} />
+        <Route path="/admin" element={<AdminPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -117,6 +117,10 @@ class FinanceFlowIntegrationTest extends IntegrationTestSupport {
         users.save(admin);
         Cookie adminSession = login(adminEmail);
 
+        // O front usa isto para mostrar o menu de admin só a quem é admin.
+        mvc.perform(get("/api/auth/me").cookie(adminSession)).andExpect(jsonPath("$.admin").value(true));
+        mvc.perform(get("/api/auth/me").cookie(alvo)).andExpect(jsonPath("$.admin").value(false));
+
         // Antes da V4 isto era 500: as chaves estrangeiras impediam apagar o usuário.
         mvc.perform(delete("/api/admin/users/" + alvoId).with(csrf()).cookie(adminSession))
             .andExpect(status().isNoContent());

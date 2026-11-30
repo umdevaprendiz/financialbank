@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import { Avatar } from "./Avatar";
-import { ChartIcon, LogoutIcon, RepeatIcon, TagIcon, UserIcon, WalletIcon } from "./Icons";
+import { ChartIcon, LogoutIcon, RepeatIcon, ShieldIcon, TagIcon, UserIcon, WalletIcon } from "./Icons";
 import { LogoTile, Wordmark } from "./Logo";
 import { NotificationBell } from "./NotificationBell";
 import { Toasts } from "./Toasts";
@@ -41,6 +41,12 @@ export function Layout() {
               <span className="rail-tip" aria-hidden="true">{label}</span>
             </NavLink>
           ))}
+          {user?.admin && (
+            <NavLink to="/admin" className={railClass} aria-label="Admin">
+              <ShieldIcon size={22} />
+              <span className="rail-tip" aria-hidden="true">Admin</span>
+            </NavLink>
+          )}
         </nav>
         <div className="rail-bottom">
           <NotificationBell placement="rail" />
@@ -59,6 +65,12 @@ export function Layout() {
           <Wordmark size={26} />
         </Link>
         <div className="mobile-actions">
+          {/* No celular o atalho fica no topo: a barra de abas já está cheia. */}
+          {user?.admin && (
+            <NavLink to="/admin" className="icon-btn icon-link" aria-label="Admin">
+              <ShieldIcon size={20} />
+            </NavLink>
+          )}
           <NotificationBell placement="top" />
           <button type="button" className="icon-btn" onClick={handleLogout} aria-label="Sair">
             <LogoutIcon size={20} />

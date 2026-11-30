@@ -1,6 +1,6 @@
 import { get, post, resetCsrf } from "./client";
 
-export type Me = { id: number; email: string; nome: string; dataNascimento: string };
+export type Me = { id: number; email: string; nome: string; dataNascimento: string; admin: boolean };
 
 // O login e o logout trocam a sessão no servidor, e com ela o token CSRF.
 export const login = (email: string, password: string) =>

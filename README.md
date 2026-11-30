@@ -110,7 +110,7 @@ Por trás, o projeto é um laboratório de backend com problemas de banco de ver
 - Limite de tentativas: login por e-mail e por IP, cadastro por IP, conferência de senha por conta (trocar senha, excluir conta) e um limite geral de gravações por conta (60 por minuto, 1000 por dia) contra quem tenta encher o banco
 - **Registro de segurança** (logger `financialbank.security`): senha errada, limite atingido, token CSRF recusado, acesso negado, troca de senha e exclusão de conta, com IP e e-mail mascarado (`an***@gmail.com`), nunca a senha
 - Senha com 8 a 72 caracteres, letra e número, recusando senhas comuns
-- Respostas da API só com DTOs: hash de senha e papel nunca saem do servidor
+- Respostas da API só com DTOs: o hash da senha nunca sai do servidor
 - Cookie de sessão `HttpOnly` e `SameSite=Lax` (e `Secure` no perfil de produção)
 - Validação de entrada com **Bean Validation** e erros padronizados com `@RestControllerAdvice` (404, 405, 415 e 400 com o status certo, nunca 500 por requisição mal feita)
 - Atrás de proxy, o limite por IP usa o IP real do cliente: um `X-Forwarded-For` inventado não fura o limite

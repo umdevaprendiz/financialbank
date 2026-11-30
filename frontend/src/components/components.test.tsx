@@ -40,7 +40,7 @@ describe("ProtectedRoute", () => {
 
   it("com login mostra a página", () => {
     render(
-      <AuthContext.Provider value={auth({ user: { id: 1, nome: "Ana", email: "a@x.com", dataNascimento: "2000-01-01" } })}>
+      <AuthContext.Provider value={auth({ user: { id: 1, nome: "Ana", email: "a@x.com", dataNascimento: "2000-01-01", admin: false } })}>
         <MemoryRouter initialEntries={["/gastos"]}>
           <Routes>
             <Route path="/gastos" element={<ProtectedRoute><p>área logada</p></ProtectedRoute>} />
