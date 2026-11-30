@@ -92,7 +92,9 @@ jobs:
 
       - name: Create .env for the test run
         run: |
-          sed -e 's/^CHAVE_SQL_PASSWORD=$/CHAVE_SQL_PASSWORD=ci-app-pass/' \
+          sed -e 's/^CHAVE_SQL_DB=$/CHAVE_SQL_DB=financialbank/' \
+              -e 's/^CHAVE_SQL_USER=$/CHAVE_SQL_USER=financialbank/' \
+              -e 's/^CHAVE_SQL_PASSWORD=$/CHAVE_SQL_PASSWORD=ci-app-pass/' \
               -e 's/^CHAVE_SQL_ROOT_PASSWORD=$/CHAVE_SQL_ROOT_PASSWORD=ci-root-pass/' \
               .env.example > .env
 

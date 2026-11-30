@@ -219,7 +219,7 @@ financialbank/
 ```bash
 git clone https://github.com/umdevaprendiz/financialbank.git
 cd financialbank
-cp .env.example .env   # e preencha as senhas
+cp .env.example .env   # e preencha o banco, o usuário e as senhas
 ```
 
 ### Variáveis de ambiente
