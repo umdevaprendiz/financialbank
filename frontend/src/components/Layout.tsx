@@ -51,7 +51,7 @@ export function Layout() {
         <div className="rail-bottom">
           <NotificationBell placement="rail" />
           <Link to="/conta" className="rail-avatar" title={user?.nome ?? user?.email} aria-label="Sua conta">
-            <Avatar name={user?.nome ?? user?.email} size={40} />
+            <Avatar name={user?.nome ?? user?.email} color={user?.avatar} size={40} />
           </Link>
           <button type="button" className="rail-btn" onClick={handleLogout} aria-label="Sair">
             <LogoutIcon size={22} />

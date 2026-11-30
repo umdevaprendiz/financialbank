@@ -1,4 +1,5 @@
 import { del, get, patch } from "./client";
+import type { AvatarChoice } from "../lib/avatar";
 
 // Contas vistas por quem administra: dados de cadastro e acesso, nada de finanças.
 export type AdminUser = {
@@ -9,6 +10,9 @@ export type AdminUser = {
   role: string | null;
   ativo: boolean;
   atualizadoEm: string | null;
+  /** Data do cadastro, no fuso do app; null em contas anteriores ao aceite dos termos. */
+  criadoEm: string | null;
+  avatar: AvatarChoice;
 };
 
 export const getUsers = () => get<AdminUser[]>("/api/admin/users");

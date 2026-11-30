@@ -8,6 +8,8 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -34,6 +36,29 @@ class AccountIntegrationTest extends IntegrationTestSupport {
 
         mvc.perform(authed(put("/api/account/profile"), session).content("{\"nome\": \"   \"}"))
             .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void corDoPersonagemEscolhidaNoCadastroPodeVoltarParaIniciais() throws Exception {
+        String email = "it-" + java.util.UUID.randomUUID() + "@teste.com";
+        String body = registerBody(email).replace("}", ",\"avatar\":\"TURQUESA\"}");
+        mvc.perform(post("/api/auth/register").with(csrf()).with(newIp())
+                .contentType(APPLICATION_JSON).content(body))
+            .andExpect(status().isCreated());
+        try {
+            Cookie session = login(email);
+            mvc.perform(get("/api/auth/me").cookie(session)).andExpect(jsonPath("$.avatar").value("TURQUESA"));
+            mvc.perform(get("/api/account/export").cookie(session))
+                .andExpect(jsonPath("$.profile.avatar").value("TURQUESA"));
+
+            mvc.perform(authed(put("/api/account/profile"), session).content("{\"nome\": \"Nome\", \"avatar\": \"VERDE\"}"))
+                .andExpect(status().isBadRequest());
+            mvc.perform(authed(put("/api/account/profile"), session).content("{\"nome\": \"Nome\", \"avatar\": null}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatar").value(org.hamcrest.Matchers.nullValue()));
+        } finally {
+            users.findByEmail(email).ifPresent(users::delete);
+        }
     }
 
     @Test

@@ -1,4 +1,4 @@
-import { useState, type FocusEvent } from "react";
+import { useRef, useState, type FocusEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import "../styles/scene.css";
 import "../styles/auth.css";
@@ -7,6 +7,9 @@ import { ApiError } from "../api/client";
 import { useAuth } from "../context/useAuth";
 import { LogoMark, LogoTile, Wordmark } from "../components/Logo";
 import { Notif, PhoneBody } from "../components/Scene3D";
+import { Avatar } from "../components/Avatar";
+import { AvatarCarousel } from "../components/AvatarCarousel";
+import type { AvatarChoice } from "../lib/avatar";
 import { firstName } from "../lib/format";
 import { useTilt } from "../lib/useTilt";
 import { passwordProblem } from "../lib/password";
@@ -23,6 +26,8 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [aceitouTermos, setAceitouTermos] = useState(false);
+  const [avatar, setAvatar] = useState<AvatarChoice>("AMARELO");
+  const formRef = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -42,7 +47,7 @@ export function RegisterPage() {
     setError(null);
     setLoading(true);
     try {
-      await register(nome, dataNascimento, email, senha, aceitouTermos);
+      await register(nome, dataNascimento, email, senha, aceitouTermos, avatar);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Erro ao criar conta.");
       setLoading(false);
@@ -63,6 +68,11 @@ export function RegisterPage() {
   }
   function handleBlur(e: FocusEvent<HTMLFormElement>) {
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) unlock();
+  }
+
+  // Mexendo no celular do personagem a cena também para, senão os botões fogem do mouse.
+  function handleWidgetLeave() {
+    if (!formRef.current?.contains(document.activeElement)) unlock();
   }
 
   const previewName = firstName(nome) || "Usuário";
@@ -99,7 +109,9 @@ export function RegisterPage() {
               <div className="laptop-bezel">
                 <div className="laptop-screen">
                   <div className="reg-preview">
-                    <div className="reg-preview-hello">Olá, {previewName}</div>
+                    <div className="reg-preview-hello">
+                      <Avatar name={nome || "Usuário"} color={avatar} size={34} /> Olá, {previewName}
+                    </div>
                     <div className="reg-preview-row">
                       <div className="reg-preview-card">
                         <small>Disponível este mês</small>
@@ -120,13 +132,18 @@ export function RegisterPage() {
 
           <div className="reg-phone-wrap">
             <PhoneBody className="reg-phone">
-              <form className="reg-form" onSubmit={handleSubmit} onFocus={handleFocus} onBlur={handleBlur}>
+              <form ref={formRef} className="reg-form" onSubmit={handleSubmit} onFocus={handleFocus} onBlur={handleBlur}>
                 <LogoTile size={48} />
                 <h1>Criar conta</h1>
                 <p className="subtitle">Leva menos de um minuto.</p>
                 <div className="field">
                   <label htmlFor="nome">Nome</label>
                   <input id="nome" autoComplete="name" placeholder="Seu nome" value={nome} onChange={(e) => setNome(e.target.value)} required />
+                </div>
+                {/* Em tela estreita não há lugar para o segundo celular: o carrossel vem no formulário. */}
+                <div className="reg-inline-avatar">
+                  <span className="reg-avatar-title">Seu personagem</span>
+                  <AvatarCarousel name={nome} value={avatar} onChange={setAvatar} size={84} />
                 </div>
                 <div className="field">
                   <label htmlFor="dataNascimento">Data de nascimento</label>
@@ -154,6 +171,14 @@ export function RegisterPage() {
                 <p className="auth-foot">Já tem conta? <Link to="/login">Entrar</Link></p>
               </form>
             </PhoneBody>
+          </div>
+
+          <div className="reg-avatar-wrap" onPointerEnter={() => lock(0, -2)} onPointerLeave={handleWidgetLeave}>
+            <PhoneBody className="reg-avatar-phone">
+              <p className="reg-avatar-heading">Seu personagem</p>
+              <p className="reg-avatar-hint">Deslize para escolher</p>
+            </PhoneBody>
+            <AvatarCarousel name={nome} value={avatar} onChange={setAvatar} size={120} className="reg-avatar-carousel" />
           </div>
 
           <Notif

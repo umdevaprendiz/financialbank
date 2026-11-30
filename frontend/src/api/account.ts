@@ -1,7 +1,9 @@
 import { del, download, put } from "./client";
 import type { Me } from "./auth";
+import type { AvatarChoice } from "../lib/avatar";
 
-export const updateProfile = (nome: string) => put<Me>("/api/account/profile", { nome });
+export const updateProfile = (nome: string, avatar: AvatarChoice) =>
+  put<Me>("/api/account/profile", { nome, avatar });
 
 export const changePassword = (senhaAtual: string, novaSenha: string) =>
   put<void>("/api/account/password", { senhaAtual, novaSenha });

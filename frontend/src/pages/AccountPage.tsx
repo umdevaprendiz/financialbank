@@ -6,6 +6,8 @@ import { useAuth } from "../context/useAuth";
 import { passwordProblem } from "../lib/password";
 import { parseLocalDate } from "../lib/month";
 import { Avatar } from "../components/Avatar";
+import { AvatarCarousel } from "../components/AvatarCarousel";
+import type { AvatarChoice } from "../lib/avatar";
 import { CheckIcon, DownloadIcon, TrashIcon } from "../components/Icons";
 
 export function AccountPage() {
@@ -34,10 +36,13 @@ export function AccountPage() {
 function ProfileSection() {
   const { user, refresh } = useAuth();
   const [nome, setNome] = useState(user?.nome ?? "");
+  const [avatar, setAvatar] = useState<AvatarChoice>(user?.avatar ?? null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!user) return null;
+
+  const unchanged = nome.trim() === user.nome && avatar === (user.avatar ?? null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -45,7 +50,7 @@ function ProfileSection() {
     setSaved(false);
     setError(null);
     try {
-      await updateProfile(nome);
+      await updateProfile(nome, avatar);
       await refresh();
       setSaved(true);
     } catch (err) {
@@ -58,7 +63,7 @@ function ProfileSection() {
   return (
     <section className="panel" aria-labelledby="perfil-title">
       <div className="account-profile">
-        <Avatar name={user.nome} size={56} />
+        <Avatar name={user.nome} color={user.avatar} size={56} />
         <div>
           <h2 id="perfil-title">{user.nome}</h2>
           <span className="meta">{user.email}</span>
@@ -75,9 +80,13 @@ function ProfileSection() {
             <input id="conta-nascimento" value={parseLocalDate(user.dataNascimento).toLocaleDateString("pt-BR")} readOnly disabled />
           </div>
         </div>
+        <div className="field account-avatar">
+          <span className="account-avatar-title">Seu personagem</span>
+          <AvatarCarousel name={nome} value={avatar} onChange={(v) => { setAvatar(v); setSaved(false); }} size={84} />
+        </div>
         {error && <p className="error-text" role="alert">{error}</p>}
         <div className="form-actions">
-          <button type="submit" disabled={saving || nome.trim() === user.nome}>{saving ? "Salvando..." : "Salvar nome"}</button>
+          <button type="submit" disabled={saving || unchanged}>{saving ? "Salvando..." : "Salvar perfil"}</button>
           {saved && <span className="saved-text" role="status"><CheckIcon size={16} /> Salvo</span>}
         </div>
       </form>

@@ -101,15 +101,16 @@
 
 .reg-stage { flex: 999 1 560px; position: relative; min-height: 940px; perspective: 1800px; perspective-origin: 50% 40%; }
 .reg-shadow { position: absolute; left: 50%; top: 820px; width: 620px; height: 90px; margin-left: -310px; border-radius: 50%; background: rgba(0, 0, 0, 0.75); filter: blur(36px); }
-.reg-scene.tilt-target { position: absolute; left: 50%; top: 460px; width: 0; height: 0; }
+/* A cena fica um pouco à esquerda do meio: o par de celulares é que fica centralizado. */
+.reg-scene.tilt-target { position: absolute; left: calc(50% - 105px); top: 460px; width: 0; height: 0; }
 
-.reg-laptop { left: -560px; top: 120px; transform: translateZ(-320px) rotateY(18deg); }
+.reg-laptop { left: -480px; top: 120px; transform: translateZ(-320px) rotateY(18deg); }
 .reg-laptop .laptop-base { left: 0; top: 0; width: 600px; height: 380px; transform: rotateX(90deg); }
 .reg-laptop .laptop-lid { left: 0; top: -375px; width: 600px; height: 375px; transform: rotateX(10deg); }
 .reg-laptop .laptop-base .laptop-layer, .reg-laptop .laptop-deck { border-radius: 4px 4px 20px 20px; }
 .reg-laptop .laptop-lid .laptop-layer, .reg-laptop .laptop-bezel { border-radius: 16px 16px 6px 6px; }
 .reg-preview { height: 100%; padding: 18px; display: flex; flex-direction: column; gap: 12px; opacity: 0.8; }
-.reg-preview-hello { font-family: var(--font-display); font-size: 18px; font-weight: 600; }
+.reg-preview-hello { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
 .reg-preview-row { display: flex; gap: 12px; }
 .reg-preview-card { flex: 2; padding: 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
 .reg-preview-card small { font-size: 11px; color: var(--ink-muted); }
@@ -133,7 +134,39 @@
 .reg-form button[type="submit"] { margin-top: 8px; }
 .reg-form .auth-foot { margin-top: 14px; font-size: 13.5px; }
 
-.reg-notif { left: 160px; top: -320px; width: 250px; transform: translateZ(120px); }
+.reg-notif { left: 195px; top: -330px; width: 220px; transform: translateZ(120px); }
+
+/* Segundo celular, o do personagem. O carrossel fica numa camada à frente e mais larga
+   que o aparelho, para os personagens vizinhos aparecerem pelas bordas. */
+.reg-avatar-wrap {
+  position: absolute; left: 205px; top: -170px; width: 200px; height: 390px;
+  transform-style: preserve-3d; transform: translateZ(20px) rotateY(-14deg);
+}
+.reg-avatar-phone.phone3d { width: 200px; height: 390px; }
+.reg-avatar-phone .phone3d-layer, .reg-avatar-phone .phone3d-face { border-radius: 36px; }
+.reg-avatar-phone .phone3d-screen { border-radius: 27px; text-align: center; padding-top: 46px; }
+.reg-avatar-phone .phone3d-island { width: 58px; height: 18px; margin-left: -29px; }
+.reg-avatar-heading { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.reg-avatar-hint { font-size: 12px; color: var(--ink-muted); }
+
+.avc.reg-avatar-carousel {
+  position: absolute; left: -50px; right: -50px; top: 118px; gap: 14px;
+  transform: translateZ(30px); transform-style: preserve-3d;
+}
+.reg-avatar-carousel .avc-stage { width: 100%; justify-content: space-between; transform-style: preserve-3d; }
+.reg-avatar-carousel .avc-current { transform-style: preserve-3d; }
+.reg-avatar-carousel .avc-dots { width: 150px; }
+
+.reg-inline-avatar { display: none; }
+.reg-avatar-title { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-muted); text-align: center; }
+
+/* Telas médias: os dois celulares só cabem lado a lado se a cena encolher.
+   `scale` (e não `transform`) porque a inclinação com o mouse já escreve o transform. */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .reg-stage { min-height: 800px; }
+  .reg-scene.tilt-target { left: calc(50% - 112px); top: 400px; scale: 0.8; }
+  .reg-shadow { top: 720px; width: 500px; margin-left: -250px; }
+}
 
 @media (max-width: 900px) {
   .reg-copy { max-width: none; padding: 20px 16px 0; }
@@ -141,7 +174,8 @@
   .reg-checks, .reg-back { display: none; }
   .reg-stage { min-height: 0; perspective: none; padding: 8px 16px 40px; }
   .reg-scene.tilt-target { position: static; width: auto; height: auto; transform: none !important; }
-  .reg-shadow, .reg-laptop, .reg-notif, .reg-phone .phone3d-layer, .reg-phone .phone3d-island { display: none; }
+  .reg-shadow, .reg-laptop, .reg-notif, .reg-avatar-wrap, .reg-phone .phone3d-layer, .reg-phone .phone3d-island { display: none; }
+  .reg-inline-avatar { display: block; margin-bottom: 14px; }
   .reg-phone-wrap { position: static; transform: none; }
   .reg-phone.phone3d { width: 100%; max-width: 440px; height: auto; margin: 0 auto; }
   .reg-phone .phone3d-face { position: relative; transform: none; padding: 0; background: transparent; box-shadow: none; }

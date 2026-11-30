@@ -33,7 +33,7 @@ export function PrivacyPage() {
 
       <h2>Quais dados guardamos</h2>
       <ul>
-        <li><strong>Cadastro:</strong> nome, e-mail e data de nascimento. A senha nunca é guardada como texto: só um código (hash) que não dá para reverter.</li>
+        <li><strong>Cadastro:</strong> nome, e-mail, data de nascimento e, se você escolher, a cor do seu personagem. A senha nunca é guardada como texto: só um código (hash) que não dá para reverter.</li>
         <li><strong>O que você lança:</strong> renda média, gastos (valor, forma de pagamento, descrição, categoria, dia, se valeu a pena e o motivo), categorias, orçamentos e gastos recorrentes.</li>
         <li><strong>O que o app gera:</strong> avisos (notificações), resumos dos meses fechados e a data em que você aceitou estes termos.</li>
         <li><strong>Para segurança:</strong> o endereço IP de quem entra, cria conta, erra a senha ou faz muitas alterações seguidas é usado para limitar tentativas repetidas e fica no registro de segurança do servidor (log), com o horário e o tipo de tentativa. O e-mail aparece nele mascarado (an***@gmail.com) e a senha nunca é registrada. O IP não é gravado no banco de dados.</li>

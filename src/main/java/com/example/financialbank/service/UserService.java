@@ -71,6 +71,7 @@ public class UserService implements UserDetailsService {
         user.setRole(Role.USER);
         user.setAtualizadoEm(LocalDateTime.now(clock));
         user.setTermosAceitosEm(LocalDateTime.now(clock));
+        user.setAvatar(dto.avatar());
 
         User saved;
         try {

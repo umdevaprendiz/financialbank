@@ -1,5 +1,6 @@
 package com.example.financialbank.dto.response;
 
+import com.example.financialbank.enums.AvatarColor;
 import com.example.financialbank.enums.PaymentMethod;
 
 import java.math.BigDecimal;
@@ -23,7 +24,7 @@ public record DataExportView(
 ) {
 
     public record Profile(String nome, String email, LocalDate dataNascimento,
-                          LocalDateTime atualizadoEm, LocalDateTime termosAceitosEm) {}
+                          LocalDateTime atualizadoEm, LocalDateTime termosAceitosEm, AvatarColor avatar) {}
 
     public record Budget(String category, BigDecimal monthlyLimit) {}
 

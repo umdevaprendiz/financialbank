@@ -1,0 +1,39 @@
+/* Personagem do perfil e o carrossel que o escolhe (cadastro e página Conta). */
+
+.avatar-character { display: inline-block; overflow: hidden; flex-shrink: 0; line-height: 0; }
+
+.avc { display: flex; flex-direction: column; align-items: center; gap: 8px; user-select: none; }
+
+/* pan-y: o dedo na horizontal troca o personagem, na vertical continua rolando a página. */
+.avc-stage { display: flex; align-items: center; justify-content: center; gap: 12px; touch-action: pan-y; cursor: grab; }
+.avc-stage:active { cursor: grabbing; }
+
+.avc button.avc-side {
+  position: relative; flex-direction: column; gap: 2px; min-height: 0; padding: 4px;
+  background: none; color: var(--ink-muted); border: 0; border-radius: 999px;
+  opacity: 0.6;
+}
+.avc button.avc-side:hover { opacity: 1; filter: none; }
+.avc-side > span:last-child { font-size: 20px; line-height: 1; }
+
+.avc-current { display: inline-flex; border-radius: 50%; box-shadow: 0 14px 26px rgba(0, 0, 0, 0.55); }
+.avc-current.from-next { animation: avcFromRight 0.25s ease-out; }
+.avc-current.from-prev { animation: avcFromLeft 0.25s ease-out; }
+@keyframes avcFromRight { from { transform: translateX(28px) scale(0.8); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes avcFromLeft { from { transform: translateX(-28px) scale(0.8); opacity: 0.4; } to { transform: none; opacity: 1; } }
+
+.avc-label { font-size: 13px; font-weight: 600; }
+
+.avc-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.avc label.avc-dot {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; margin: 0; border-radius: 50%;
+  background: var(--surface-3); border: 1px solid var(--border-strong);
+  color: var(--ink); font-size: 9px; cursor: pointer;
+}
+.avc label.avc-dot.selected { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+.avc-dot input { position: absolute; inset: 0; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.avc-dot:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+.account-avatar-title { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--ink-muted); }
+.account-avatar .avc { align-items: flex-start; }

@@ -1,5 +1,6 @@
 package com.example.financialbank.model;
 
+import com.example.financialbank.enums.AvatarColor;
 import com.example.financialbank.enums.Role;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -7,6 +8,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -51,6 +54,12 @@ public class User implements UserDetails {
 
     @Enumerated(EnumType.STRING)
     private Role role;
+
+    // Cor do personagem (V14); null mostra as iniciais.
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 16)
+    private AvatarColor avatar;
 
     // A API nunca devolve esta entidade (só DTOs), mas fica a trava extra:
     // o hash da senha não sai em JSON nem por getSenha() nem por getPassword().

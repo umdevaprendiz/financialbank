@@ -71,6 +71,7 @@ public class AccountService {
     public UserView updateProfile(Long userId, UpdateProfileDTO dto) {
         User user = load(userId);
         user.setNome(dto.nome().trim());
+        user.setAvatar(dto.avatar());
         user.setAtualizadoEm(LocalDateTime.now(clock));
         return UserView.of(user);
     }
@@ -95,7 +96,7 @@ public class AccountService {
         return new DataExportView(
             LocalDateTime.now(clock),
             new DataExportView.Profile(user.getNome(), user.getEmail(), user.getDataNascimento(),
-                user.getAtualizadoEm(), user.getTermosAceitosEm()),
+                user.getAtualizadoEm(), user.getTermosAceitosEm(), user.getAvatar()),
             incomeService.getIncome(user),
             categoryRepository.findByUserIdOrderByIdAsc(userId).stream().map(CategoryView::of).toList(),
             expenseRepository.findByUserIdOrderByDateCreationAscIdAsc(userId).stream()
