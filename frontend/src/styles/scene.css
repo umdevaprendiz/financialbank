@@ -61,11 +61,6 @@
 
 /* ---------- Notebook ---------- */
 
-.laptop { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
-.laptop-base, .laptop-lid { position: absolute; transform-style: preserve-3d; }
-.laptop-base { transform-origin: 50% 0; }
-.laptop-lid { transform-origin: 50% 100%; }
-.laptop-layer { position: absolute; inset: 0; }
 .laptop-deck {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center;

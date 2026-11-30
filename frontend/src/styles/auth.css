@@ -83,7 +83,7 @@
 }
 
 /* =========================================================
-   Criar conta — o celular 3D é o formulário
+   Criar conta — no computador o formulário é a tela de um notebook
    ========================================================= */
 
 .reg-page { min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--bg); overflow: hidden; }
@@ -99,86 +99,78 @@
 .reg-checks b { color: var(--accent); }
 .reg-back { color: var(--ink-faint); font-size: 13.5px; }
 
-.reg-stage { flex: 999 1 560px; position: relative; min-height: 940px; perspective: 1800px; perspective-origin: 50% 40%; }
-.reg-shadow { position: absolute; left: 50%; top: 820px; width: 620px; height: 90px; margin-left: -310px; border-radius: 50%; background: rgba(0, 0, 0, 0.75); filter: blur(36px); }
-/* A cena fica um pouco à esquerda do meio: o par de celulares é que fica centralizado. */
-.reg-scene.tilt-target { position: absolute; left: calc(50% - 105px); top: 460px; width: 0; height: 0; }
+.reg-stage {
+  flex: 999 1 700px; min-width: 0; display: flex; align-items: center; justify-content: center;
+  padding: 64px 24px 32px; perspective: 1800px; perspective-origin: 50% 40%;
+}
+.reg-device { width: min(760px, 88%); }
 
-.reg-laptop { left: -480px; top: 120px; transform: translateZ(-320px) rotateY(18deg); }
-.reg-laptop .laptop-base { left: 0; top: 0; width: 600px; height: 380px; transform: rotateX(90deg); }
-.reg-laptop .laptop-lid { left: 0; top: -375px; width: 600px; height: 375px; transform: rotateX(10deg); }
-.reg-laptop .laptop-base .laptop-layer, .reg-laptop .laptop-deck { border-radius: 4px 4px 20px 20px; }
-.reg-laptop .laptop-lid .laptop-layer, .reg-laptop .laptop-bezel { border-radius: 16px 16px 6px 6px; }
-.reg-preview { height: 100%; padding: 18px; display: flex; flex-direction: column; gap: 12px; opacity: 0.8; }
-.reg-preview-hello { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 18px; font-weight: 600; }
-.reg-preview-row { display: flex; gap: 12px; }
-.reg-preview-card { flex: 2; padding: 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
-.reg-preview-card small { font-size: 11px; color: var(--ink-muted); }
-.reg-preview-card strong { display: block; font-family: var(--font-display); font-size: 30px; font-weight: 600; }
-.reg-preview-bars { flex: 1; padding: 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: flex-end; gap: 6px; }
-.reg-preview-bars span { flex: 1; border-radius: 4px; background: #2A2F3A; }
-.reg-preview-empty { flex: 1; border-radius: 14px; border: 1px dashed #3A4A1C; display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 13px; font-weight: 700; }
+.reg-lid {
+  position: relative; padding: 14px; border-radius: 22px 22px 6px 6px;
+  background: #0E0F12; border: 1px solid #2C2F36;
+}
+.reg-lid::before { content: ""; position: absolute; top: 4px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #2C2F36; }
 
-.reg-phone-wrap { position: absolute; left: -175px; top: -380px; transform-style: preserve-3d; transform: rotateY(-8deg); }
-.reg-phone.phone3d { width: 350px; height: 760px; }
-.reg-phone .phone3d-layer, .reg-phone .phone3d-face { border-radius: 56px; }
-.reg-phone .phone3d-screen { border-radius: 46px; }
-
-.reg-form { height: 100%; padding: 62px 24px 20px; display: flex; flex-direction: column; }
-.reg-form h1 { margin: 16px 0 2px; font-size: 28px; }
-.reg-form .subtitle { margin-bottom: 18px; font-size: 14px; color: var(--ink-muted); }
-.reg-form .field { margin-bottom: 10px; }
-.reg-form label { font-size: 12.5px; margin-bottom: 4px; }
-.reg-form input { min-height: 44px; padding: 10px 14px; font-size: 14.5px; }
-.reg-form .hint-text { margin-top: 4px; }
+/* Duas colunas na tela: campos à esquerda, personagem à direita. */
+.reg-form {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 250px); column-gap: 26px; align-content: start;
+  padding: 22px 26px 18px; border-radius: 10px; background: #08090C;
+}
+.reg-form > * { grid-column: 1; }
+.reg-form > .reg-avatar {
+  grid-column: 2; grid-row: 1 / span 9;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  padding: 16px 8px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border);
+}
+.reg-logo { display: none; }
+.reg-form h1 { margin: 0 0 2px; font-size: 26px; }
+.reg-form .subtitle { margin-bottom: 14px; font-size: 14px; color: var(--ink-muted); }
+.reg-form .field { margin-bottom: 8px; }
+.reg-form label { font-size: 12.5px; margin-bottom: 3px; }
+.reg-form input { min-height: 40px; padding: 8px 14px; font-size: 14.5px; }
 .reg-form button[type="submit"] { margin-top: 8px; }
-.reg-form .auth-foot { margin-top: 14px; font-size: 13.5px; }
+.reg-form .auth-foot { margin-top: 12px; font-size: 13.5px; }
 
-.reg-notif { left: 195px; top: -330px; width: 220px; transform: translateZ(120px); }
+.reg-avatar-title { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.reg-avatar-hint { margin-bottom: 18px; font-size: 12px; color: var(--ink-muted); }
+.reg-avatar .avc-stage { gap: 2px; }
 
-/* Segundo celular, o do personagem. O carrossel fica numa camada à frente e mais larga
-   que o aparelho, para os personagens vizinhos aparecerem pelas bordas. */
-.reg-avatar-wrap {
-  position: absolute; left: 205px; top: -170px; width: 200px; height: 390px;
-  transform-style: preserve-3d; transform: translateZ(20px) rotateY(-14deg);
+/* Teclado: deita a partir da borda de baixo da tela. */
+.reg-base { position: relative; height: 84px; transform-style: preserve-3d; }
+.laptop-deck.reg-deck {
+  inset: 0 -1% auto; height: 230px; padding: 18px 9% 0;
+  border-radius: 4px 4px 22px 22px; box-shadow: 0 30px 50px rgba(0, 0, 0, 0.6);
+  transform-origin: 50% 0; transform: rotateX(74deg);
 }
-.reg-avatar-phone.phone3d { width: 200px; height: 390px; }
-.reg-avatar-phone .phone3d-layer, .reg-avatar-phone .phone3d-face { border-radius: 36px; }
-.reg-avatar-phone .phone3d-screen { border-radius: 27px; text-align: center; padding-top: 46px; }
-.reg-avatar-phone .phone3d-island { width: 58px; height: 18px; margin-left: -29px; }
-.reg-avatar-heading { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
-.reg-avatar-hint { font-size: 12px; color: var(--ink-muted); }
+.reg-deck .laptop-keys { height: 126px; }
+.reg-deck .laptop-pad { width: 190px; height: 62px; margin-top: 12px; }
 
-.avc.reg-avatar-carousel {
-  position: absolute; left: -50px; right: -50px; top: 118px; gap: 14px;
-  transform: translateZ(30px); transform-style: preserve-3d;
-}
-.reg-avatar-carousel .avc-stage { width: 100%; justify-content: space-between; transform-style: preserve-3d; }
-.reg-avatar-carousel .avc-current { transform-style: preserve-3d; }
-.reg-avatar-carousel .avc-dots { width: 150px; }
+.reg-notif { right: -54px; top: -56px; width: 230px; transform: translateZ(70px); }
 
-.reg-inline-avatar { display: none; }
-.reg-avatar-title { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-muted); text-align: center; }
-
-/* Telas médias: os dois celulares só cabem lado a lado se a cena encolher.
-   `scale` (e não `transform`) porque a inclinação com o mouse já escreve o transform. */
-@media (min-width: 901px) and (max-width: 1180px) {
-  .reg-stage { min-height: 800px; }
-  .reg-scene.tilt-target { left: calc(50% - 112px); top: 400px; scale: 0.8; }
-  .reg-shadow { top: 720px; width: 500px; margin-left: -250px; }
+/* Notebook não cabe ao lado do texto: o texto sobe e encolhe. */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .reg-page { align-content: flex-start; }
+  .reg-copy { flex-basis: 100%; max-width: none; padding: 24px 40px 0; }
+  .reg-copy-main { margin: 0; padding: 18px 0 0; }
+  .reg-title { font-size: 40px; }
+  .reg-lead { max-width: none; margin-top: 10px; }
+  .reg-checks, .reg-back { display: none; }
+  .reg-stage { padding-top: 68px; }
 }
 
+/* Celular: só o formulário, sem o notebook. */
 @media (max-width: 900px) {
   .reg-copy { max-width: none; padding: 20px 16px 0; }
   .reg-copy-main { padding: 24px 0 8px; }
   .reg-checks, .reg-back { display: none; }
-  .reg-stage { min-height: 0; perspective: none; padding: 8px 16px 40px; }
-  .reg-scene.tilt-target { position: static; width: auto; height: auto; transform: none !important; }
-  .reg-shadow, .reg-laptop, .reg-notif, .reg-avatar-wrap, .reg-phone .phone3d-layer, .reg-phone .phone3d-island { display: none; }
-  .reg-inline-avatar { display: block; margin-bottom: 14px; }
-  .reg-phone-wrap { position: static; transform: none; }
-  .reg-phone.phone3d { width: 100%; max-width: 440px; height: auto; margin: 0 auto; }
-  .reg-phone .phone3d-face { position: relative; transform: none; padding: 0; background: transparent; box-shadow: none; }
-  .reg-phone .phone3d-screen { height: auto; border-radius: var(--radius-xl); background: var(--surface); border: 1px solid var(--border); }
-  .reg-form { padding: 24px 20px; }
+  .reg-stage { display: block; perspective: none; padding: 8px 16px 40px; }
+  .reg-device.tilt-target { width: 100%; max-width: 440px; margin: 0 auto; transform: none !important; }
+  .reg-lid { padding: 0; border: 0; background: none; }
+  .reg-lid::before, .reg-base, .reg-notif { display: none; }
+  .reg-form { display: block; padding: 24px 20px; border-radius: var(--radius-xl); background: var(--surface); border: 1px solid var(--border); }
+  .reg-form > .reg-avatar { margin-bottom: 14px; padding: 0; background: none; border: 0; }
+  .reg-avatar-title { font-family: inherit; font-size: 12.5px; color: var(--ink-muted); }
+  .reg-avatar-hint { margin-bottom: 8px; }
+  .reg-logo { display: block; margin-bottom: 16px; }
+  .reg-form input { min-height: 44px; padding: 10px 14px; }
 }
