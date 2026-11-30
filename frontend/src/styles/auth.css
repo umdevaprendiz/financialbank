@@ -84,6 +84,7 @@
 
 /* =========================================================
    Criar conta — no computador o formulário é a tela de um notebook
+   (.is-notebook) ou de um celular (.is-celular), sorteado a cada visita
    ========================================================= */
 
 .reg-page { min-height: 100vh; display: flex; flex-wrap: wrap; background: var(--bg); overflow: hidden; }
@@ -111,13 +112,13 @@
 }
 .reg-lid::before { content: ""; position: absolute; top: 4px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #2C2F36; }
 
-/* Duas colunas na tela: campos à esquerda, personagem à direita. */
-.reg-form {
+/* Notebook, duas colunas na tela: campos à esquerda, personagem à direita. */
+.is-notebook .reg-form {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 250px); column-gap: 26px; align-content: start;
   padding: 22px 26px 18px; border-radius: 10px; background: #08090C;
 }
-.reg-form > * { grid-column: 1; }
-.reg-form > .reg-avatar {
+.is-notebook .reg-form > * { grid-column: 1; }
+.is-notebook .reg-form > .reg-avatar {
   grid-column: 2; grid-row: 1 / span 9;
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   padding: 16px 8px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border);
@@ -133,7 +134,7 @@
 
 .reg-avatar-title { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
 .reg-avatar-hint { margin-bottom: 18px; font-size: 12px; color: var(--ink-muted); }
-.reg-avatar .avc-stage { gap: 2px; }
+.is-notebook .reg-avatar .avc-stage { gap: 2px; }
 
 /* Teclado: deita a partir da borda de baixo da tela. */
 .reg-base { position: relative; height: 84px; transform-style: preserve-3d; }
@@ -145,7 +146,47 @@
 .reg-deck .laptop-keys { height: 126px; }
 .reg-deck .laptop-pad { width: 190px; height: 62px; margin-top: 12px; }
 
-.reg-notif { right: -54px; top: -56px; width: 230px; transform: translateZ(70px); }
+.is-notebook .reg-notif { right: -54px; top: -56px; width: 230px; transform: translateZ(70px); }
+
+/* Celulares: o grande é o formulário, o pequeno escolhe o personagem. O carrossel dele fica
+   numa camada à frente e mais larga, para os vizinhos aparecerem pelas bordas. */
+.reg-stage.is-celular { display: block; position: relative; min-height: 940px; padding: 0; }
+.reg-shadow { position: absolute; left: 50%; top: 820px; width: 620px; height: 90px; margin-left: -310px; border-radius: 50%; background: rgba(0, 0, 0, 0.75); filter: blur(36px); }
+/* A cena fica um pouco à esquerda do meio: o par de celulares é que fica centralizado. */
+.reg-scene.tilt-target { position: absolute; left: calc(50% - 105px); top: 460px; width: 0; height: 0; }
+.reg-phone-wrap { position: absolute; left: -175px; top: -380px; transform-style: preserve-3d; transform: rotateY(-8deg); }
+.reg-phone.phone3d { width: 350px; height: 760px; }
+.reg-phone .phone3d-layer, .reg-phone .phone3d-face { border-radius: 56px; }
+.reg-phone .phone3d-screen { border-radius: 46px; }
+.is-celular .reg-form { height: 100%; display: flex; flex-direction: column; padding: 62px 24px 20px; }
+.is-celular .reg-form > .reg-avatar { display: none; }
+.is-celular .reg-logo { display: block; margin-bottom: 16px; }
+.is-celular .reg-form input { min-height: 44px; padding: 10px 14px; }
+.is-celular .reg-notif { left: 195px; top: -330px; width: 220px; transform: translateZ(120px); }
+.reg-avatar-wrap {
+  position: absolute; left: 205px; top: -170px; width: 200px; height: 390px;
+  transform-style: preserve-3d; transform: translateZ(20px) rotateY(-14deg);
+}
+.reg-avatar-phone.phone3d { width: 200px; height: 390px; }
+.reg-avatar-phone .phone3d-layer, .reg-avatar-phone .phone3d-face { border-radius: 36px; }
+.reg-avatar-phone .phone3d-screen { border-radius: 27px; text-align: center; padding-top: 46px; }
+.reg-avatar-phone .phone3d-island { width: 58px; height: 18px; margin-left: -29px; }
+.reg-avatar-heading { font-family: var(--font-display); font-size: 16px; font-weight: 600; }
+.avc.reg-avatar-carousel {
+  position: absolute; left: -50px; right: -50px; top: 118px; gap: 14px;
+  transform: translateZ(30px); transform-style: preserve-3d;
+}
+.reg-avatar-carousel .avc-stage { width: 100%; justify-content: space-between; transform-style: preserve-3d; }
+.reg-avatar-carousel .avc-current { transform-style: preserve-3d; }
+.reg-avatar-carousel .avc-dots { width: 150px; }
+
+/* Os celulares são altos: em tela média ou baixa a cena encolhe.
+   `scale` (e não `transform`) porque a inclinação com o mouse já escreve o transform. */
+@media (min-width: 901px) and (max-width: 1200px), (min-width: 901px) and (max-height: 880px) {
+  .reg-stage.is-celular { min-height: 740px; }
+  .reg-scene.tilt-target { left: calc(50% - 112px); top: 360px; scale: 0.8; }
+  .reg-shadow { top: 665px; width: 500px; margin-left: -250px; }
+}
 
 /* Notebook não cabe ao lado do texto: o texto sobe e encolhe. */
 @media (min-width: 901px) and (max-width: 1200px) {
@@ -155,22 +196,30 @@
   .reg-title { font-size: 40px; }
   .reg-lead { max-width: none; margin-top: 10px; }
   .reg-checks, .reg-back { display: none; }
-  .reg-stage { padding-top: 68px; }
+  .reg-stage.is-notebook { padding-top: 68px; }
 }
 
-/* Celular: só o formulário, sem o notebook. */
+/* Tela estreita: só o formulário, sem notebook nem celular desenhado. */
 @media (max-width: 900px) {
   .reg-copy { max-width: none; padding: 20px 16px 0; }
   .reg-copy-main { padding: 24px 0 8px; }
   .reg-checks, .reg-back { display: none; }
-  .reg-stage { display: block; perspective: none; padding: 8px 16px 40px; }
-  .reg-device.tilt-target { width: 100%; max-width: 440px; margin: 0 auto; transform: none !important; }
+  .reg-stage.is-notebook, .reg-stage.is-celular { display: block; min-height: 0; perspective: none; padding: 8px 16px 40px; }
+  .reg-device.tilt-target, .reg-scene.tilt-target {
+    position: static; width: 100%; max-width: 440px; height: auto; margin: 0 auto;
+    scale: none; transform: none !important;
+  }
   .reg-lid { padding: 0; border: 0; background: none; }
-  .reg-lid::before, .reg-base, .reg-notif { display: none; }
-  .reg-form { display: block; padding: 24px 20px; border-radius: var(--radius-xl); background: var(--surface); border: 1px solid var(--border); }
-  .reg-form > .reg-avatar { margin-bottom: 14px; padding: 0; background: none; border: 0; }
+  .reg-lid::before, .reg-base, .reg-stage .reg-notif, .reg-shadow, .reg-avatar-wrap,
+  .reg-phone .phone3d-layer, .reg-phone .phone3d-island { display: none; }
+  .reg-phone-wrap { position: static; transform: none; }
+  .reg-phone.phone3d { width: 100%; height: auto; }
+  .reg-phone .phone3d-face { position: relative; transform: none; padding: 0; background: transparent; box-shadow: none; }
+  .reg-phone .phone3d-screen { height: auto; border-radius: var(--radius-xl); background: transparent; }
+  .reg-stage .reg-form { display: block; height: auto; padding: 24px 20px; border-radius: var(--radius-xl); background: var(--surface); border: 1px solid var(--border); }
+  .reg-stage .reg-form > .reg-avatar { display: block; margin-bottom: 14px; padding: 0; background: none; border: 0; }
   .reg-avatar-title { font-family: inherit; font-size: 12.5px; color: var(--ink-muted); }
   .reg-avatar-hint { margin-bottom: 8px; }
   .reg-logo { display: block; margin-bottom: 16px; }
-  .reg-form input { min-height: 44px; padding: 10px 14px; }
+  .reg-stage .reg-form input { min-height: 44px; padding: 10px 14px; }
 }
