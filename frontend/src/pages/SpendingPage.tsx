@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
-import { getEvolution, getSpending, type MonthTotal, type Spending } from "../api/finance";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { getCategories, getEvolution, getSpending, type Category, type MonthTotal, type Spending } from "../api/finance";
 import { ApiError } from "../api/client";
 import { currency, relativeTime } from "../lib/format";
 import { METHOD_LABEL } from "../lib/labels";
 import {
   addDays, addMonths, dayMonth, isoDate, monthDate, monthKey, monthName, parseLocalDate, shortMonthName, startOfWeek,
 } from "../lib/month";
-import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon } from "../components/Icons";
+import { ArrowDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "../components/Icons";
+import { Dialog } from "../components/Dialog";
+import { ExpenseForm } from "../components/ExpenseForm";
 import { ColumnChart, type Column } from "../components/ColumnChart";
 import { CategoryBreakdown } from "../components/CategoryBreakdown";
 import { CategoryGlyph } from "../components/CategoryGlyph";
@@ -82,6 +84,10 @@ export function SpendingPage() {
   const [evolution, setEvolution] = useState<MonthTotal[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState<Category[]>([]);
+  // Muda a cada gasto lançado aqui, para buscar os números de novo.
+  const [version, setVersion] = useState(0);
+  const expenseDialog = useRef<HTMLDialogElement>(null);
 
   const period = periodFor(mode, anchor, custom);
   const customDays = Math.round((parseLocalDate(custom.to).getTime() - parseLocalDate(custom.from).getTime()) / 86_400_000) + 1;
@@ -89,6 +95,14 @@ export function SpendingPage() {
   const today = isoDate(new Date());
   const isCurrent = period.from <= today && today <= period.to;
   const untilMonth = monthKey(parseLocalDate(period.to > today ? today : period.to));
+
+  useEffect(() => {
+    getCategories()
+      .then(setCategories)
+      .catch(() => {
+        // Sem as categorias o gasto ainda pode ser lançado, só fica sem categoria.
+      });
+  }, []);
 
   useEffect(() => {
     if (customInvalid) return;
@@ -107,7 +121,12 @@ export function SpendingPage() {
     return () => {
       cancelled = true;
     };
-  }, [period.from, period.to, untilMonth, customInvalid]);
+  }, [period.from, period.to, untilMonth, customInvalid, version]);
+
+  function afterExpenseAdded() {
+    expenseDialog.current?.close();
+    setVersion((v) => v + 1);
+  }
 
   function shift(direction: -1 | 1) {
     if (mode === "week") setAnchor((a) => addDays(a, 7 * direction));
@@ -174,6 +193,9 @@ export function SpendingPage() {
               </button>
             </div>
           )}
+          <button type="button" onClick={() => expenseDialog.current?.showModal()}>
+            <PlusIcon size={18} /> Lançar gasto
+          </button>
         </div>
       </div>
 
@@ -290,6 +312,10 @@ export function SpendingPage() {
           </div>
         </div>
       )}
+
+      <Dialog dialogRef={expenseDialog} title="Lançar gasto">
+        <ExpenseForm categories={categories} onSaved={afterExpenseAdded} />
+      </Dialog>
     </div>
   );
 }

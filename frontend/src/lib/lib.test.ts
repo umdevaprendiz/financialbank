@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addMonths, isoDate, monthKey, monthName, parseLocalDate, startOfWeek } from "./month";
 import { passwordProblem } from "./password";
 import { currency } from "./format";
+import { moneyText, parseMoney } from "./money";
 
 describe("meses e datas", () => {
   it("anda entre meses atravessando o ano", () => {
@@ -37,5 +38,21 @@ describe("regras de senha (iguais às da API)", () => {
 describe("moeda", () => {
   it("formata em reais", () => {
     expect(currency(1234.5).replace(/\s/g, " ")).toBe("R$ 1.234,50");
+  });
+
+  it("lê o que a pessoa digita no campo de valor", () => {
+    const accepted: [string, number][] = [
+      ["1500", 1500], ["1.500", 1500], ["1.500,00", 1500], ["1.234.567,89", 1234567.89],
+      ["48,90", 48.9], ["48.90", 48.9], ["32.5", 32.5], ["0,50", 0.5], ["R$ 10", 10], ["0", 0],
+    ];
+    for (const [text, value] of accepted) expect(parseMoney(text), text).toBe(value);
+    for (const text of ["", "abc", "1,500.00", "1.50000", "10,999", "-5", "0.500", "1.50,00"]) {
+      expect(parseMoney(text), text).toBeNull();
+    }
+  });
+
+  it("o valor da API volta para o campo e é lido de novo igual", () => {
+    expect(moneyText(1500)).toBe("1.500,00");
+    expect(parseMoney(moneyText(48.9))).toBe(48.9);
   });
 });

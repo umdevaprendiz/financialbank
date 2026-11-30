@@ -11,6 +11,7 @@ import {
 import { ApiError } from "../api/client";
 import { isoDate } from "../lib/month";
 import { METHOD_LABEL } from "../lib/labels";
+import { MONEY_HINT, moneyText, parseMoney } from "../lib/money";
 import { CategoryGlyph } from "./CategoryGlyph";
 import { SparkIcon, TrashIcon } from "./Icons";
 
@@ -31,7 +32,7 @@ function worthFrom(value: boolean | null | undefined): WorthIt {
 
 export function ExpenseForm({ categories, expense, onSaved }: Props) {
   const today = isoDate(new Date());
-  const [amount, setAmount] = useState(expense ? String(expense.amount) : "");
+  const [amount, setAmount] = useState(expense ? moneyText(expense.amount) : "");
   const [method, setMethod] = useState<PaymentMethod>(expense?.paymentMethod ?? "PIX");
   const [description, setDescription] = useState(expense?.description ?? "");
   const [categoryId, setCategoryId] = useState<number | null>(expense?.category?.id ?? null);
@@ -71,8 +72,11 @@ export function ExpenseForm({ categories, expense, onSaved }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const value = Number(amount);
-    if (Number.isNaN(value) || value <= 0) return;
+    const value = parseMoney(amount);
+    if (value === null || value <= 0) {
+      setError(MONEY_HINT);
+      return;
+    }
     setSaving(true);
     setError(null);
     const input = {
@@ -130,7 +134,7 @@ export function ExpenseForm({ categories, expense, onSaved }: Props) {
           <label htmlFor={`${prefix}-amount`}>Valor</label>
           <div className="money-input money-input-lg">
             <span>R$</span>
-            <input id={`${prefix}-amount`} type="number" min="0.01" step="0.01" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+            <input id={`${prefix}-amount`} type="text" inputMode="decimal" autoComplete="off" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           </div>
         </div>
         <div className="field">

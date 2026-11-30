@@ -10,6 +10,7 @@ import {
   type Recurring,
 } from "../api/finance";
 import { ApiError } from "../api/client";
+import { MONEY_HINT, moneyText, parseMoney } from "../lib/money";
 import { currency } from "../lib/format";
 import { METHOD_LABEL } from "../lib/labels";
 import { dayMonth, parseLocalDate } from "../lib/month";
@@ -128,7 +129,7 @@ export function RecurringPage() {
 
 function RecurringForm({ item, categories, onSaved }: { item: Recurring | null; categories: Category[]; onSaved: () => Promise<void> }) {
   const [description, setDescription] = useState(item?.description ?? "");
-  const [amount, setAmount] = useState(item ? String(item.amount) : "");
+  const [amount, setAmount] = useState(item ? moneyText(item.amount) : "");
   const [method, setMethod] = useState<PaymentMethod>(item?.paymentMethod ?? "BOLETO");
   const [categoryId, setCategoryId] = useState<string>(item?.category ? String(item.category.id) : "");
   const [day, setDay] = useState(item ? String(item.dayOfMonth) : "5");
@@ -141,11 +142,16 @@ function RecurringForm({ item, categories, onSaved }: { item: Recurring | null; 
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const value = parseMoney(amount);
+    if (value === null || value <= 0) {
+      setError(MONEY_HINT);
+      return;
+    }
     setSaving(true);
     setError(null);
     const input = {
       description,
-      amount: Number(amount),
+      amount: value,
       paymentMethod: method,
       categoryId: categoryId ? Number(categoryId) : null,
       dayOfMonth: Number(day),
@@ -186,7 +192,7 @@ function RecurringForm({ item, categories, onSaved }: { item: Recurring | null; 
           <label htmlFor={`${prefix}-amount`}>Valor</label>
           <div className="money-input">
             <span>R$</span>
-            <input id={`${prefix}-amount`} type="number" min="0.01" step="0.01" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+            <input id={`${prefix}-amount`} type="text" inputMode="decimal" autoComplete="off" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} required />
           </div>
         </div>
         <div className="field">

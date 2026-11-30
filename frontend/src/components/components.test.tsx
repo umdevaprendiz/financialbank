@@ -102,7 +102,32 @@ describe("ExpenseForm", () => {
     await user.click(screen.getByRole("button", { name: "Lançar gasto" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("A data do gasto não pode ser no futuro.");
-    expect(screen.getByLabelText("Valor")).toHaveValue(10);
+    expect(screen.getByLabelText("Valor")).toHaveValue("10");
+  });
+
+  it("lê o ponto de milhar: 1.500,00 é mil e quinhentos", async () => {
+    const { calls } = mockFetch([CSRF, { method: "POST", path: "/api/finance/expenses", body: { id: 9 } }]);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(<ExpenseForm categories={categories} onSaved={onSaved} />);
+
+    await user.type(screen.getByLabelText("Valor"), "1.500,00");
+    await user.click(screen.getByRole("button", { name: "Lançar gasto" }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+
+    expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ amount: 1500 });
+  });
+
+  it("avisa quando não entende o valor, em vez de salvar outro", async () => {
+    const { calls } = mockFetch([CSRF]);
+    const user = userEvent.setup();
+    render(<ExpenseForm categories={categories} onSaved={vi.fn()} />);
+
+    await user.type(screen.getByLabelText("Valor"), "1,500.00");
+    await user.click(screen.getByRole("button", { name: "Lançar gasto" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent("1.500,00");
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 });
 

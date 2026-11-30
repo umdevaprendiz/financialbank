@@ -12,6 +12,7 @@ import {
   type CategoryIcon,
 } from "../api/finance";
 import { ApiError } from "../api/client";
+import { MONEY_HINT, moneyText, parseMoney } from "../lib/money";
 import { CategoryGlyph } from "../components/CategoryGlyph";
 import { CATEGORY_COLORS, CATEGORY_ICONS } from "../lib/categories";
 import { Dialog } from "../components/Dialog";
@@ -275,14 +276,17 @@ function BudgetMeter({ budget }: { budget: Budget }) {
 }
 
 function BudgetForm({ category, budget, onSaved }: { category: Category; budget: Budget | null; onSaved: () => Promise<void> }) {
-  const [value, setValue] = useState(budget ? String(budget.monthlyLimit) : "");
+  const [value, setValue] = useState(budget ? moneyText(budget.monthlyLimit) : "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const n = Number(value);
-    if (Number.isNaN(n) || n <= 0) return;
+    const n = parseMoney(value);
+    if (n === null || n <= 0) {
+      setError(MONEY_HINT);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -323,7 +327,7 @@ function BudgetForm({ category, budget, onSaved }: { category: Category; budget:
         <label htmlFor={`budget-${category.id}`}>Limite por mês</label>
         <div className="money-input money-input-lg">
           <span>R$</span>
-          <input id={`budget-${category.id}`} type="number" min="0.01" step="0.01" placeholder="0,00" value={value} onChange={(e) => setValue(e.target.value)} required autoFocus />
+          <input id={`budget-${category.id}`} type="text" inputMode="decimal" autoComplete="off" placeholder="0,00" value={value} onChange={(e) => setValue(e.target.value)} required autoFocus />
         </div>
         <p className="hint-text">Aviso ao chegar a 80% do limite e ao passar dele, uma vez por mês cada.</p>
       </div>
