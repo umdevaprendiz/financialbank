@@ -2,7 +2,7 @@
 
 # Etapa 1: compila a API. O cache do Maven (~/.m2) fica guardado entre builds,
 # então só baixa dependência de novo quando o pom.xml muda.
-FROM maven:3.9-eclipse-temurin-25 AS build
+FROM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /app
 COPY pom.xml .
 COPY src ./src
